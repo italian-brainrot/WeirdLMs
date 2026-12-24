@@ -10,9 +10,10 @@ This is the project skeleton and run-migration stage. Reusable data preparation,
 
 - `runs/arc-lm/` — 17 migrated ARC-LM TinyBrain runs, plus the original design and training documentation.
 - `runs/deltalm/` — the migrated DeltaLM TinyBrain small and proper experiments, plus the original design and findings documentation.
+- `runs/` also holds run-specific scripts and configs alongside their artifacts.
 - `data/` — shared large datasets and caches.
-- `src/weird_lms/` — skeleton for future reusable library code.
-- `configs/`, `scripts/`, `tests/` — future shared configuration, entry points, and tests.
+- `src/weird_lms/` — skeleton for future reusable library code and shared scripts.
+- `tests/` — tests.
 
 Every actual run directory has a short `SUMMARY.md`. See [the run index](runs/README.md) for a quick overview.
 
