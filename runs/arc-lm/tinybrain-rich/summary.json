@@ -1,0 +1,169 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ],
+        [
+          0.7,
+          3.141592653589793
+        ],
+        [
+          0.9,
+          1.5707963267948966
+        ],
+        [
+          0.9,
+          3.141592653589793
+        ],
+        [
+          0.98,
+          1.5707963267948966
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0,
+      "output_bias": true
+    },
+    "parameters": 1902081
+  },
+  "training": {
+    "steps_completed": 20000,
+    "tokens_trained": 20400000,
+    "elapsed_sec": 314.4250137805939,
+    "initial_validation_nll": 2.092476963996887,
+    "final_validation_nll": 1.894513376057148,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-rich",
+    "rebuild_index": false,
+    "resume": "outputs/tinybrain-rich/latest.pt",
+    "steps": 20000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 16,
+    "eval_every": 1000,
+    "checkpoint_every": 1000,
+    "log_every": 1000,
+    "device": "cuda",
+    "optimizer": "adam",
+    "lr": 1.0,
+    "adam_lr": 0.001,
+    "trust": 0.01,
+    "w_trust": 0.0005,
+    "weight_decay": 0.0,
+    "pole_set": "rich",
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "output_bias": true,
+    "init_output_bias": false,
+    "bias_init_records": 4096,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " can buildations a dial over to ",
+    "logps": [
+      -0.038971565663814545,
+      -2.9131760597229004,
+      -1.258285641670227,
+      -2.04689359664917,
+      -0.1398172676563263,
+      -1.6671254634857178,
+      -2.9420361518859863,
+      -1.4326651096343994,
+      -0.0835898369550705,
+      -0.297158807516098,
+      -2.5919578075408936,
+      -1.1141326427459717,
+      -1.4163720607757568,
+      -0.20690301060676575,
+      -0.0063003492541611195,
+      -2.5571742057800293,
+      -0.27500319480895996,
+      -1.4248942136764526,
+      -1.351157784461975,
+      -2.1278293132781982,
+      -0.8675057888031006,
+      -2.8899331092834473,
+      -2.317136764526367,
+      -1.1424229145050049,
+      -2.6894736289978027,
+      -3.852241277694702,
+      -0.11664741486310959,
+      -0.19467738270759583,
+      -0.9336651563644409,
+      -1.8503613471984863,
+      -1.010066032409668,
+      -0.16179858148097992
+    ]
+  }
+}

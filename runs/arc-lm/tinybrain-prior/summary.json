@@ -1,0 +1,149 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0,
+      "output_bias": true
+    },
+    "parameters": 1377793
+  },
+  "training": {
+    "steps_completed": 1000,
+    "tokens_trained": 1020000,
+    "elapsed_sec": 18.327142000198364,
+    "initial_validation_nll": 3.206830859184265,
+    "final_validation_nll": 2.2950016260147095,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-prior",
+    "rebuild_index": false,
+    "resume": null,
+    "steps": 1000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 4,
+    "eval_every": 250,
+    "checkpoint_every": 500,
+    "log_every": 250,
+    "device": "cuda",
+    "lr": 0.2,
+    "trust": 0.02,
+    "weight_decay": 0.0,
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "output_bias": true,
+    "init_output_bias": true,
+    "bias_init_records": 4096,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " sof or Hime, evialint tiing mo ",
+    "logps": [
+      -1.106493353843689,
+      -2.588367223739624,
+      -2.3406453132629395,
+      -2.106027126312256,
+      -0.6802201867103577,
+      -3.1573915481567383,
+      -1.8213005065917969,
+      -0.8526780605316162,
+      -5.50755500793457,
+      -2.2589263916015625,
+      -3.064746141433716,
+      -1.573744773864746,
+      -4.961007118225098,
+      -0.06484485417604446,
+      -3.7477235794067383,
+      -3.501981258392334,
+      -1.204571008682251,
+      -4.246218204498291,
+      -0.9767720699310303,
+      -2.5908260345458984,
+      -1.0488274097442627,
+      -3.3639369010925293,
+      -2.037321090698242,
+      -2.484372615814209,
+      -3.5696539878845215,
+      -5.997703552246094,
+      -0.8278979659080505,
+      -0.46039608120918274,
+      -0.22055746614933014,
+      -3.5204200744628906,
+      -1.702636480331421,
+      -2.631303310394287
+    ]
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ],
+        [
+          0.7,
+          3.141592653589793
+        ],
+        [
+          0.9,
+          1.5707963267948966
+        ],
+        [
+          0.9,
+          3.141592653589793
+        ],
+        [
+          0.98,
+          1.5707963267948966
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0,
+      "output_bias": true
+    },
+    "parameters": 1902081
+  },
+  "training": {
+    "steps_completed": 50000,
+    "tokens_trained": 102000000,
+    "elapsed_sec": 415.83603525161743,
+    "initial_validation_nll": 1.7089576944708824,
+    "final_validation_nll": 1.6878570467233658,
+    "batch_size": 8,
+    "seq_len": 256,
+    "device": "cuda",
+    "eval_batch_size": 4,
+    "optimizer": "adam",
+    "pole_set": "rich",
+    "note": "elapsed_sec is the final training segment; steps and tokens are cumulative"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass.",
+    "Fixed zero-norm trust regions freezing zero-initialized biases.",
+    "Added optional output-bias priors and resumable adaptive contrastive updates.",
+    "Made generation use the shared drive and readout paths."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-pretrained",
+    "rebuild_index": false,
+    "resume": "outputs/tinybrain-batch8-ft/step35000-resume.pt",
+    "steps": 50000,
+    "batch_size": 8,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 16,
+    "eval_batch_size": 4,
+    "eval_every": 1000,
+    "checkpoint_every": 1000,
+    "log_every": 1000,
+    "device": "cuda",
+    "optimizer": "adam",
+    "lr": 1.0,
+    "adam_lr": 5e-05,
+    "trust": 0.01,
+    "w_trust": 0.0005,
+    "weight_decay": 0.0,
+    "pole_set": "rich",
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "output_bias": true,
+    "init_output_bias": false,
+    "bias_init_records": 4096,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " job, the largets well beice pre",
+    "logps": [
+      -0.12205800414085388,
+      -5.815364837646484,
+      -1.5113003253936768,
+      -2.88338565826416,
+      -4.148405075073242,
+      -0.013363788835704327,
+      -2.144534111022949,
+      -0.17951923608779907,
+      -0.13898687064647675,
+      -0.1596100777387619,
+      -3.2543716430664062,
+      -1.518581748008728,
+      -1.3901233673095703,
+      -0.03952782228589058,
+      -0.029903611168265343,
+      -1.8944193124771118,
+      -2.4296655654907227,
+      -0.38728466629981995,
+      -2.766916513442993,
+      -2.0408272743225098,
+      -2.3464510440826416,
+      -0.06551431119441986,
+      -0.4902955889701843,
+      -2.107654571533203,
+      -0.19617487490177155,
+      -3.5235679149627686,
+      -6.070686340332031,
+      -0.9604986906051636,
+      -1.3489762544631958,
+      -3.258941888809204,
+      -0.7590838670730591,
+      -1.8900132179260254
+    ]
+  },
+  "canonical_checkpoint": "outputs/tinybrain-pretrained/final.pt",
+  "evaluation": {
+    "eval_batches": 256,
+    "eval_target_tokens": 261120,
+    "nll_mean": 1.6578204655088484,
+    "nll_median": 1.6163418292999268,
+    "first64_nll": 1.5835459996014833,
+    "all_parameters_finite": true,
+    "optimizer_finite": true,
+    "sha256": "707016b4f376ba9e00fc436c6c9ae21ac70b19d4fa6b09aa793ffbec3ef8d9fe",
+    "note": "256 fixed held-out batches; first64 is the comparison set used in FINDINGS.md"
+  }
+}

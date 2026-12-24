@@ -1,0 +1,169 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 384,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ],
+        [
+          0.7,
+          3.141592653589793
+        ],
+        [
+          0.9,
+          1.5707963267948966
+        ],
+        [
+          0.9,
+          3.141592653589793
+        ],
+        [
+          0.98,
+          1.5707963267948966
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0,
+      "output_bias": true
+    },
+    "parameters": 4180097
+  },
+  "training": {
+    "steps_completed": 5000,
+    "tokens_trained": 5100000,
+    "elapsed_sec": 151.59163093566895,
+    "initial_validation_nll": 3.448889672756195,
+    "final_validation_nll": 2.0408443361520767,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-wide",
+    "rebuild_index": false,
+    "resume": null,
+    "steps": 5000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 16,
+    "eval_every": 500,
+    "checkpoint_every": 500,
+    "log_every": 500,
+    "device": "cuda",
+    "optimizer": "adam",
+    "lr": 1.0,
+    "adam_lr": 0.001,
+    "trust": 0.01,
+    "w_trust": 0.0005,
+    "weight_decay": 0.0,
+    "pole_set": "rich",
+    "d_model": 384,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "output_bias": true,
+    "init_output_bias": true,
+    "bias_init_records": 4096,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " change juminational theor stude",
+    "logps": [
+      -0.06167042255401611,
+      -2.935116767883301,
+      -2.2807090282440186,
+      -0.6952009797096252,
+      -0.8084215521812439,
+      -0.07801861315965652,
+      -0.1409253478050232,
+      -1.4310438632965088,
+      -5.952572345733643,
+      -0.8673142194747925,
+      -4.0550360679626465,
+      -1.6610805988311768,
+      -0.2177414894104004,
+      -0.9644261598587036,
+      -0.5573089122772217,
+      -0.48437538743019104,
+      -0.18880528211593628,
+      -0.07410869002342224,
+      -1.3694814443588257,
+      -0.01581389270722866,
+      -0.3330589830875397,
+      -2.3314242362976074,
+      -1.0685749053955078,
+      -0.662996768951416,
+      -5.167959690093994,
+      -0.25418660044670105,
+      -0.7909101843833923,
+      -3.3339595794677734,
+      -1.2884577512741089,
+      -2.2864389419555664,
+      -0.1548277586698532,
+      -0.47637397050857544
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0
+    },
+    "parameters": 1377536
+  },
+  "training": {
+    "steps_completed": 100,
+    "tokens_trained": 102000,
+    "elapsed_sec": 2.5102219581604004,
+    "initial_validation_nll": 5.635166168212891,
+    "final_validation_nll": 4.809046030044556,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain",
+    "rebuild_index": false,
+    "resume": null,
+    "steps": 100,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 2,
+    "eval_every": 25,
+    "checkpoint_every": 25,
+    "log_every": 10,
+    "device": "cuda",
+    "lr": 1.0,
+    "trust": 0.05,
+    "weight_decay": 0.0,
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 16
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": "nlretperet,t\u001cetr",
+    "logps": [
+      -2.214958667755127,
+      -5.633736610412598,
+      -2.964212417602539,
+      -1.1960508823394775,
+      -1.366260290145874,
+      -3.7107081413269043,
+      -1.2152122259140015,
+      -2.9231998920440674,
+      -1.2185547351837158,
+      -1.3405567407608032,
+      -5.174813747406006,
+      -1.2651537656784058,
+      -6.868654251098633,
+      -1.1867339611053467,
+      -1.2733547687530518,
+      -2.8932812213897705
+    ]
+  }
+}

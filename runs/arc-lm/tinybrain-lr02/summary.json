@@ -1,0 +1,145 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0
+    },
+    "parameters": 1377536
+  },
+  "training": {
+    "steps_completed": 20000,
+    "tokens_trained": 20400000,
+    "elapsed_sec": 181.50797843933105,
+    "initial_validation_nll": 1.864021360874176,
+    "final_validation_nll": 1.7751901745796204,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-lr02",
+    "rebuild_index": false,
+    "resume": "outputs/tinybrain-lr02/latest.pt",
+    "steps": 20000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 2,
+    "eval_every": 1000,
+    "checkpoint_every": 1000,
+    "log_every": 1000,
+    "device": "cuda",
+    "lr": 0.2,
+    "trust": 0.02,
+    "weight_decay": 0.0,
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " can but has part of a to an stu",
+    "logps": [
+      -0.08725309371948242,
+      -2.93683123588562,
+      -0.7723530530929565,
+      -1.3315917253494263,
+      -0.08820692449808121,
+      -1.508123755455017,
+      -2.8161568641662598,
+      -0.47689229249954224,
+      -0.4659416079521179,
+      -3.239236831665039,
+      -0.4701749086380005,
+      -0.7372074723243713,
+      -0.15574297308921814,
+      -2.9899961948394775,
+      -1.2673661708831787,
+      -0.39127597212791443,
+      -0.9171247482299805,
+      -0.8769190907478333,
+      -1.78567373752594,
+      -0.16883431375026703,
+      -0.006044086068868637,
+      -1.7813773155212402,
+      -0.6937112212181091,
+      -2.6231448650360107,
+      -2.731862783432007,
+      -1.4481788873672485,
+      -2.2960329055786133,
+      -2.1010842323303223,
+      -0.6068592071533203,
+      -3.2385287284851074,
+      -1.745796799659729,
+      -1.964148998260498
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Run index
+
+Every actual run directory has a short `SUMMARY.md`. DeltaLM experiment directories also have an overview summary because each contains two related runs.
+
+Metrics below are reproduced as logged; evaluation batches differ, so these values should not be used to rank runs across architectures.
+
+## ARC-LM
+
+| Run | Logged steps | Key validation result |
+|---|---:|---:|
+| [`tinybrain`](arc-lm/tinybrain/) | 1,000 | 2.489645 |
+| [`tinybrain-adam-prior`](arc-lm/tinybrain-adam-prior/) | 20,000 | 1.902893 |
+| [`tinybrain-baseline100`](arc-lm/tinybrain-baseline100/) | 100 | 4.809046 |
+| [`tinybrain-batch16`](arc-lm/tinybrain-batch16/) | 750 | 2.109936 |
+| [`tinybrain-batch8`](arc-lm/tinybrain-batch8/) | 25,000 | 1.741191 |
+| [`tinybrain-batch8-ft`](arc-lm/tinybrain-batch8-ft/) | 50,000 | 1.687857 |
+| [`tinybrain-bfix`](arc-lm/tinybrain-bfix/) | 2,000 | 2.196026 |
+| [`tinybrain-driveall`](arc-lm/tinybrain-driveall/) | 3,000 | 2.116636 |
+| [`tinybrain-lr02`](arc-lm/tinybrain-lr02/) | 20,000 | 1.775190 |
+| [`tinybrain-lr02-step1000`](arc-lm/tinybrain-lr02-step1000/) | 1,000 | 2.349498 |
+| [`tinybrain-lr02-step10000`](arc-lm/tinybrain-lr02-step10000/) | 10,000 | 1.864021 |
+| [`tinybrain-output-bias`](arc-lm/tinybrain-output-bias/) | 1,000 | 2.340269 |
+| [`tinybrain-pretrained`](arc-lm/tinybrain-pretrained/) | 50,000 | 1.657820 full eval; 1.583546 first-64 |
+| [`tinybrain-prior`](arc-lm/tinybrain-prior/) | 1,000 | 2.295002 |
+| [`tinybrain-rich`](arc-lm/tinybrain-rich/) | 20,000 | 1.894513 |
+| [`tinybrain-rich-ft`](arc-lm/tinybrain-rich-ft/) | 50,000 | 1.750724 |
+| [`tinybrain-wide`](arc-lm/tinybrain-wide/) | 5,000 | 2.040844 |
+
+## DeltaLM
+
+| Experiment | Runs | Key validation result |
+|---|---|---|
+| [`tinybrain_small`](deltalm/tinybrain_small/) | 200-step GPU + 200-step CPU benchmark | GPU **9.484760**; CPU **9.484797** |
+| [`tinybrain_proper`](deltalm/tinybrain_proper/) | 23,318-step stabilized + 24,086-step diverged | Best **6.050504**; diverged final **59.311873** |
+
+The excluded conventional DeltaLM `base_tinybrain` runs are not listed here; they remain in the DeltaLM checkout.

@@ -1,0 +1,14 @@
+{
+  "final": {
+    "step": 23318,
+    "val_loss": 6.322104902828441,
+    "val_tokens": 3342336,
+    "val_sequences": 13056
+  },
+  "best": {
+    "step": 22600,
+    "val_loss": 6.32029595562056,
+    "val_tokens": 3342336,
+    "val_sequences": 13056
+  }
+}

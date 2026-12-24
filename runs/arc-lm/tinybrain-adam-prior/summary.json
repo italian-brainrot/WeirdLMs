@@ -1,0 +1,152 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0,
+      "output_bias": true
+    },
+    "parameters": 1377793
+  },
+  "training": {
+    "steps_completed": 20000,
+    "tokens_trained": 20400000,
+    "elapsed_sec": 309.04811429977417,
+    "initial_validation_nll": 2.1188876181840897,
+    "final_validation_nll": 1.9028932750225067,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-adam-prior",
+    "rebuild_index": false,
+    "resume": "outputs/tinybrain-adam-prior/latest.pt",
+    "steps": 20000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 16,
+    "eval_every": 1000,
+    "checkpoint_every": 1000,
+    "log_every": 1000,
+    "device": "cuda",
+    "optimizer": "adam",
+    "lr": 1.0,
+    "adam_lr": 0.001,
+    "trust": 0.01,
+    "w_trust": 0.0005,
+    "weight_decay": 0.0,
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "output_bias": true,
+    "init_output_bias": false,
+    "bias_init_records": 4096,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " can built clock for a resistati",
+    "logps": [
+      -0.07017941027879715,
+      -3.192438840866089,
+      -1.0082757472991943,
+      -1.0331532955169678,
+      -0.06065233424305916,
+      -1.4722346067428589,
+      -2.587379217147827,
+      -2.5867040157318115,
+      -0.1829105168581009,
+      -0.5541085004806519,
+      -0.4006946086883545,
+      -2.8885717391967773,
+      -3.078019857406616,
+      -1.7294127941131592,
+      -1.1296788454055786,
+      -1.2084331512451172,
+      -0.5473724603652954,
+      -2.9991161823272705,
+      -0.8245623707771301,
+      -0.05953908711671829,
+      -0.07082420587539673,
+      -2.3150596618652344,
+      -0.7964131236076355,
+      -3.0643885135650635,
+      -0.537255048751831,
+      -1.1273390054702759,
+      -0.9271113276481628,
+      -0.4679340422153473,
+      -0.03426351770758629,
+      -0.6768757104873657,
+      -2.8464279174804688,
+      -0.20757460594177246
+    ]
+  }
+}

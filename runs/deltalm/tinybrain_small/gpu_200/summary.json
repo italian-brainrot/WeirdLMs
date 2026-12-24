@@ -1,0 +1,50 @@
+{
+  "checkpoint": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/run/checkpoint.pt",
+  "gpu_name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "initial_train_loss": 10.420928955078125,
+  "initial_val_loss": 10.44054627418518,
+  "metrics": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/run/metrics.jsonl",
+  "run_config": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/run/run_config.json",
+  "samples": [
+    {
+      "completion": "a circling in thehak can be, the farm \u0111 a",
+      "completion_ids": [
+        1037,
+        18519,
+        1999,
+        1996,
+        20459,
+        2064,
+        2022,
+        1010,
+        1996,
+        3888,
+        1102,
+        1037
+      ],
+      "prompt": "The mitochondria is"
+    },
+    {
+      "completion": "perch ). this latterlaus infirmary crack to the hum the",
+      "completion_ids": [
+        21836,
+        1007,
+        1012,
+        2023,
+        3732,
+        28128,
+        23453,
+        8579,
+        2000,
+        1996,
+        14910,
+        1996
+      ],
+      "prompt": "Recursion with the Y Combinator"
+    }
+  ],
+  "split": "final",
+  "step": 200,
+  "train_loss": 9.281019926071167,
+  "val_loss": 9.484760046005249
+}

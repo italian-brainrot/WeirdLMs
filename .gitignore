@@ -1,0 +1,24 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+build/
+dist/
+wheels/
+*.egg-info/
+.venv/
+
+# Large local experiment artifacts
+*.pt
+*.pth
+*.safetensors
+*.npy
+*.log
+.arc_cache/
+runs/**/data/
+runs/**/tokenizer/
+
+# Shared large data; keep the placeholder documentation
+data/*
+!data/README.md

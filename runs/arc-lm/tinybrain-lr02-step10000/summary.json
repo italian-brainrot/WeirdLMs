@@ -1,0 +1,145 @@
+{
+  "dataset": {
+    "id": "exnivo/tinybrain-base",
+    "path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+    "revision": "a2afb21de9f2c990212bc745d866cbe2878f744a",
+    "records": 3013308,
+    "index_metadata": {
+      "format": "arc-lm-jsonl-offsets-v1",
+      "source_path": "/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda",
+      "size_bytes": 8151321667,
+      "mtime_ns": 1782560710369116094,
+      "records": 3013308
+    }
+  },
+  "model": {
+    "config": {
+      "vocab_size": 257,
+      "d_model": 256,
+      "n_layers": 4,
+      "poles": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ],
+        [
+          0.9,
+          0.0
+        ],
+        [
+          0.9,
+          0.6
+        ],
+        [
+          0.98,
+          0.0
+        ],
+        [
+          0.995,
+          0.2
+        ]
+      ],
+      "gain": 0.6,
+      "damping": 0.6,
+      "free_sweeps": 32,
+      "nudge_sweeps": 16,
+      "gen_sweeps": 4,
+      "beta": 0.2,
+      "two_sided": true,
+      "weight_clip": 3.0,
+      "chunk": 32,
+      "logit_scale": 1.0
+    },
+    "parameters": 1377536
+  },
+  "training": {
+    "steps_completed": 10000,
+    "tokens_trained": 10200000,
+    "elapsed_sec": 160.65544867515564,
+    "initial_validation_nll": 2.349497675895691,
+    "final_validation_nll": 1.864021360874176,
+    "batch_size": 4,
+    "seq_len": 256,
+    "device": "cuda"
+  },
+  "fixes": [
+    "Corrected skip-drive layer indexing in relax().",
+    "Included logit_scale in nudge and readout derivatives.",
+    "Made generation relaxation match the training forward pass."
+  ],
+  "args": {
+    "data": null,
+    "cache_dir": ".arc_cache",
+    "output_dir": "outputs/tinybrain-lr02",
+    "rebuild_index": false,
+    "resume": "outputs/tinybrain-lr02/latest.pt",
+    "steps": 10000,
+    "batch_size": 4,
+    "seq_len": 256,
+    "seed": 1337,
+    "max_records": null,
+    "shuffle": true,
+    "eval_records": 256,
+    "eval_batches": 2,
+    "eval_every": 500,
+    "checkpoint_every": 500,
+    "log_every": 500,
+    "device": "cuda",
+    "lr": 0.2,
+    "trust": 0.02,
+    "weight_decay": 0.0,
+    "d_model": 256,
+    "n_layers": 4,
+    "gain": 0.6,
+    "damping": 0.6,
+    "free_sweeps": 32,
+    "nudge_sweeps": 16,
+    "beta": 0.2,
+    "chunk": 32,
+    "logit_scale": 1.0,
+    "generate_prompt": "The mechanism is",
+    "generate_tokens": 32
+  },
+  "generation": {
+    "prompt": "The mechanism is",
+    "text": " pober a wanters, their Baynd co",
+    "logps": [
+      -0.2406596839427948,
+      -2.7196171283721924,
+      -1.2104674577713013,
+      -3.90582275390625,
+      -2.2414512634277344,
+      -0.2405298799276352,
+      -0.40627968311309814,
+      -2.388370990753174,
+      -2.025455951690674,
+      -3.2855067253112793,
+      -1.4162853956222534,
+      -3.4809460639953613,
+      -1.3396072387695312,
+      -1.0220820903778076,
+      -0.2497854381799698,
+      -1.471968173980713,
+      -2.1992759704589844,
+      -0.0017077637603506446,
+      -1.7272104024887085,
+      -0.3133740723133087,
+      -0.22564639151096344,
+      -3.2322750091552734,
+      -0.12794643640518188,
+      -0.11342128366231918,
+      -5.180870056152344,
+      -1.124466896057129,
+      -3.2527804374694824,
+      -3.2649903297424316,
+      -0.4919474422931671,
+      -0.26578736305236816,
+      -2.577216625213623,
+      -0.395246684551239
+    ]
+  }
+}

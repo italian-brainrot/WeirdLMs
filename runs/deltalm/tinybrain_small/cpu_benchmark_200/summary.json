@@ -1,0 +1,13 @@
+{
+  "checkpoint": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/cpu_benchmark_200/checkpoint.pt",
+  "gpu_name": null,
+  "initial_train_loss": 10.420926094055176,
+  "initial_val_loss": 10.440552949905396,
+  "metrics": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/cpu_benchmark_200/metrics.jsonl",
+  "run_config": "/home/qq/distrobox/ubuntu/Projects/DeltaLM/runs/tinybrain_small/cpu_benchmark_200/run_config.json",
+  "samples": [],
+  "split": "final",
+  "step": 200,
+  "train_loss": 9.281073093414307,
+  "val_loss": 9.484797239303589
+}
