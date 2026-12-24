@@ -1,0 +1,21 @@
+{
+  "base_only": {
+    "batches": 64,
+    "bits_per_byte": 3.3131056171748323,
+    "nll": 2.2964698174420524,
+    "perplexity": 9.939033846886643,
+    "target_tokens": 32640
+  },
+  "checkpoint": "final.pt",
+  "eval_batch_size": 2,
+  "eval_batches": 64,
+  "full": {
+    "batches": 64,
+    "bits_per_byte": 5.044337046709761,
+    "nll": 3.496468001720952,
+    "perplexity": 32.99869455421929,
+    "target_tokens": 32640
+  },
+  "seq_len": 256,
+  "step": 1000
+}

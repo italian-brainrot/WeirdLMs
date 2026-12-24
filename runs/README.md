@@ -4,6 +4,17 @@ Every actual run directory has a short `SUMMARY.md`. DeltaLM experiment director
 
 Metrics below are reproduced as logged; evaluation batches differ, so these values should not be used to rank runs across architectures.
 
+## BTLM
+
+| Run | Logged steps | Key validation result |
+|---|---:|---:|
+| [`tinybrain`](btlm/tinybrain/) | 1,000 | 64-batch NLL **2.188344** (3.157113 bits/byte) |
+| [`tinybrain-aggressive`](btlm/tinybrain_aggressive/) | 1,000 | 64-batch NLL **3.496468**; retained as a regularization ablation |
+
+BTLM uses a count-based n-gram base plus boosted multi-output trees and trains
+without backpropagation. See [`btlm/README.md`](btlm/README.md) for reproduction
+commands and [`btlm/docs/FINDINGS.md`](btlm/docs/FINDINGS.md) for the ablation.
+
 ## ARC-LM
 
 | Run | Logged steps | Key validation result |

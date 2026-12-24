@@ -1,0 +1,59 @@
+{
+  "base_only": {
+    "batches": 64,
+    "bits_per_byte": 3.3131056171748323,
+    "nll": 2.2964698174420524,
+    "perplexity": 9.939033846886643,
+    "target_tokens": 32640
+  },
+  "checkpoint": "final.pt",
+  "eval_batch_size": 2,
+  "eval_batches": 64,
+  "full": {
+    "batches": 64,
+    "bits_per_byte": 3.1571125184436717,
+    "nll": 2.188343640869739,
+    "perplexity": 8.920425443103685,
+    "target_tokens": 32640
+  },
+  "generation": {
+    "ids": [
+      115,
+      32,
+      105,
+      119,
+      115,
+      97,
+      32,
+      119,
+      108,
+      111,
+      101,
+      119,
+      115,
+      111,
+      32,
+      110,
+      109,
+      111,
+      101,
+      116,
+      116,
+      104,
+      101,
+      101,
+      32,
+      100,
+      97,
+      105,
+      116,
+      110,
+      115,
+      97
+    ],
+    "prompt": "The mechanism is",
+    "text": "s iwsa wloewso nmoetthee daitnsa"
+  },
+  "seq_len": 256,
+  "step": 1000
+}
