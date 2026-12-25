@@ -4,10 +4,10 @@
 
 The current pretraining artifact is:
 
-- `outputs/tinybrain-pretrained/final.pt` — step 50,000, model weights for inference/SFT;
-- `outputs/tinybrain-pretrained/latest.pt` — the same step with Adam moments and the exact data-stream/RNG state for further training;
-- `outputs/tinybrain-pretrained/metrics.jsonl` — the segmented training/validation log;
-- `outputs/tinybrain-pretrained/summary.json` — model, data, and evaluation metadata.
+- `runs/arc-lm/tinybrain-pretrained/final.pt` — step 50,000, model weights for inference/SFT;
+- `runs/arc-lm/tinybrain-pretrained/latest.pt` — the same step with Adam moments and the exact data-stream/RNG state for further training;
+- `runs/arc-lm/tinybrain-pretrained/metrics.jsonl` — the segmented training/validation log;
+- `runs/arc-lm/tinybrain-pretrained/summary.json` — model, data, and evaluation metadata.
 
 The run uses the locally cached [`exnivo/tinybrain-base`](https://huggingface.co/datasets/exnivo/tinybrain-base)
 dataset, revision `a2afb21de9f2c990212bc745d866cbe2878f744a` (3,013,308 JSONL
@@ -51,6 +51,18 @@ reliable prose. The fixed linear front-end has no content-based retrieval or
 attention, and the small model has seen only a small fraction of TinyBrain.
 These limitations are expected and should be addressed before interpreting the
 checkpoint as an SFT/RL result rather than a pretraining checkpoint.
+
+## Update-audit candidate
+
+The batch-update investigation is documented in [UPDATE_AUDIT.md](UPDATE_AUDIT.md).
+It includes an independent autograd reference for each parameter, β/relaxation
+sweeps, and matched optimizer probes. A separate candidate is preserved at
+`runs/arc-lm/tinybrain-update-ft/`: 53,000 total steps (3,000 additional steps),
+β=0.2, and `w_trust=0.0001`. On the same 256-batch evaluator it reaches mean NLL
+**1.654199** and first-64 NLL **1.579671**, versus **1.657820** and **1.583546**
+for the unextended canonical checkpoint. This is a small, single-schedule gain;
+the candidate is not silently promoted over the canonical checkpoint pending
+seeded replication, a fresh held-out evaluation, and SFT/generation evaluation.
 
 ## What changed in this session
 
@@ -141,12 +153,13 @@ state. `--steps` is the total target step. The exact commands are in
 
 ## Numerical and resume checks
 
-- `python -m pytest -q`: **10 tests passed**. Tests cover the chunked trace
+- `python -m pytest -q`: **23 tests passed**. Tests cover the chunked trace
   recurrence/adjoint, rich-pole forward execution, drive indexing, contrastive
-  updates against an autograd reference (including scaled logits and output
-  bias), zero-norm trust regions, Adam state, the zero-readout edge case,
-  generation/forward consistency, tokenizer behavior, index caching, and
-  stream-state resume.
+  updates against an independent autograd reference (including scaled logits,
+  output bias, signed weights, and normalization), zero-norm trust regions,
+  Adam state, the zero-readout edge case, generation/forward consistency,
+  tokenizer behavior, index caching, stream-state resume, and fixed-split
+  evaluation metrics, and the generation CLI/package API.
 - A separate β/relaxation probe found cosine similarity above 0.999 for the
   local updates against the reference gradient in the small converged regime;
   finite-β and finite-sweep error remains and is explicitly not hidden.
@@ -156,7 +169,9 @@ state. `--steps` is the total target step. The exact commands are in
   power-iteration/float error).
 - A zero-additional-step resume of the canonical checkpoint reproduced every
   model tensor exactly, preserved optimizer step 50,000, and inferred the rich
-  pole configuration correctly.
+  pole configuration correctly. The `tinybrain-update-ft` candidate likewise
+  resumed with maximum model difference 0 and optimizer step 53,000 while
+  inheriting its update configuration when flags were omitted.
 
 ## Remaining limitations and next ideas
 

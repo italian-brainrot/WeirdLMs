@@ -32,6 +32,8 @@ commands and [`btlm/docs/FINDINGS.md`](btlm/docs/FINDINGS.md) for the ablation.
 | [`tinybrain-lr02-step10000`](arc-lm/tinybrain-lr02-step10000/) | 10,000 | 1.864021 |
 | [`tinybrain-output-bias`](arc-lm/tinybrain-output-bias/) | 1,000 | 2.340269 |
 | [`tinybrain-pretrained`](arc-lm/tinybrain-pretrained/) | 50,000 | 1.657820 full eval; 1.583546 first-64 |
+| [`tinybrain-update-ft`](arc-lm/tinybrain-update-ft/) | 53,000 | candidate: 1.654199 full eval; 1.579671 first-64 |
+| [`update-fidelity`](arc-lm/update-fidelity/) | audit + matched probes | batch gradient diagnostics and update ablations |
 | [`tinybrain-prior`](arc-lm/tinybrain-prior/) | 1,000 | 2.295002 |
 | [`tinybrain-rich`](arc-lm/tinybrain-rich/) | 20,000 | 1.894513 |
 | [`tinybrain-rich-ft`](arc-lm/tinybrain-rich-ft/) | 50,000 | 1.750724 |

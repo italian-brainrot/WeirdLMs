@@ -1,0 +1,7 @@
+{"elapsed_sec": 0.45350217819213867, "event": "validation", "nll": 3.4946357905864716, "split": "validation", "step": 0}
+{"elapsed_sec": 28.435277223587036, "epoch": 0, "event": "train", "fp_residual": 6.332993507385254e-07, "n_train": 2040.0, "nll": 1.9602231979370117, "nudge_rms": 0.015581836923956871, "records_read": 758, "step": 1000, "tokens_trained": 2040000, "update_ratio": 0.002195940585806966, "weighted_nll": 1.9602230787277222}
+{"elapsed_sec": 28.55027937889099, "event": "validation", "nll": 2.217419795691967, "split": "validation", "step": 1000}
+{"elapsed_sec": 55.92034316062927, "epoch": 0, "event": "train", "fp_residual": 3.2782554626464844e-07, "n_train": 2040.0, "nll": 2.187819480895996, "nudge_rms": 0.01622561365365982, "records_read": 1575, "step": 2000, "tokens_trained": 4080000, "update_ratio": 0.002498122863471508, "weighted_nll": 2.187819242477417}
+{"elapsed_sec": 56.03487229347229, "event": "validation", "nll": 2.057740293443203, "split": "validation", "step": 2000}
+{"elapsed_sec": 83.27954769134521, "epoch": 0, "event": "train", "fp_residual": 2.60770320892334e-07, "n_train": 2040.0, "nll": 1.9074926376342773, "nudge_rms": 0.015425331890583038, "records_read": 2364, "step": 3000, "tokens_trained": 6120000, "update_ratio": 0.001992488279938698, "weighted_nll": 1.9074925184249878}
+{"elapsed_sec": 83.39245080947876, "event": "validation", "nll": 2.017312064766884, "split": "validation", "step": 3000}

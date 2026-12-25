@@ -4,7 +4,7 @@ A project for experiments with unusual language-model architectures and learning
 
 ## Status
 
-The repository now includes a reusable BTLM implementation, TinyBrain data pipeline, resumable trainer, evaluator, and tests. The migrated ARC-LM and DeltaLM artifacts remain available below.
+The repository includes reusable BTLM and ARC-LM implementations, TinyBrain data pipelines, resumable trainers, evaluators, update audits, and tests. The migrated DeltaLM artifacts remain available below.
 
 ## BTLM quickstart
 
@@ -16,14 +16,30 @@ python -m weird_lms.btlm_eval runs/btlm/tinybrain/final.pt --eval-batches 64 --d
 
 The default data source is the local `exnivo/tinybrain-base` Hugging Face cache; pass `--data` for another local JSONL. See [`runs/btlm/README.md`](runs/btlm/README.md) for the stable hyperparameters, GPU-unload helper usage, resume rules, and measured limitations.
 
+## ARC-LM update audit
+
+After `python -m pip install -e .` (or with `PYTHONPATH=src`), compare the local
+contrastive delta with the exact autograd descent for one real batch:
+
+```bash
+python -m arc_lm.audit \
+  --checkpoint runs/arc-lm/tinybrain-pretrained/final.pt \
+  --data /path/to/tinybrain_pretrain.jsonl --seq-len 33 --device cuda
+```
+
+The audit is research-only; training remains no-backprop. See
+[`runs/arc-lm/docs/UPDATE_AUDIT.md`](runs/arc-lm/docs/UPDATE_AUDIT.md) for the
+reference definition and measured findings.
+
 ## Layout
 
 - `runs/btlm/` — reusable BTLM design notes, stable TinyBrain run, and aggressive regularization ablation.
-- `runs/arc-lm/` — 17 migrated ARC-LM TinyBrain runs, plus the original design and training documentation.
+- `runs/arc-lm/` — ARC-LM TinyBrain runs, the canonical and candidate checkpoints, update-fidelity probes, and design/training/audit documentation.
 - `runs/deltalm/` — the migrated DeltaLM TinyBrain small and proper experiments, plus the original design and findings documentation.
 - `runs/` also holds run-specific scripts and configs alongside their artifacts.
 - `data/` — shared large datasets and caches.
 - `src/weird_lms/` — reusable BTLM model, TinyBrain data pipeline, trainer, and evaluator.
+- `src/arc_lm/` — ARC-LM model, no-backprop contrastive updates, offline data pipeline, trainer, autograd update audit, and fixed-split evaluator.
 - `tests/` — tests.
 
 Every actual run directory has a short `SUMMARY.md`. See [the run index](runs/README.md) for a quick overview.
@@ -32,7 +48,7 @@ Every actual run directory has a short `SUMMARY.md`. See [the run index](runs/RE
 
 Migrated:
 
-- All ARC-LM `outputs/` runs.
+- All ARC-LM runs, now stored under `runs/arc-lm/`.
 - DeltaLM `runs/tinybrain_small/`, including its GPU run and CPU benchmark.
 - DeltaLM `runs/tinybrain_proper/`, including both the stabilized and diverged runs and their prepared data.
 
@@ -40,9 +56,10 @@ Excluded: DeltaLM `runs/base_tinybrain/`, including `long_24k`, is the conventio
 
 ## Source-path compatibility
 
-The artifacts now live in WeirdLMs. Local-only symlinks preserve the original paths used by the source checkouts:
+ARC-LM's implementation is now integrated in `src/arc_lm/`; its checkpoints and run artifacts live in `runs/arc-lm/`. The old sibling `ARC-LM/outputs` path is not required.
 
-- `ARC-LM/outputs` → `WeirdLMs/runs/arc-lm`
+Local-only symlinks preserve the original DeltaLM paths used by its source checkout:
+
 - `DeltaLM/runs/tinybrain_small` → `WeirdLMs/runs/deltalm/tinybrain_small`
 - `DeltaLM/runs/tinybrain_proper` → `WeirdLMs/runs/deltalm/tinybrain_proper`
 

@@ -1,4 +1,9 @@
-> **Migration note:** This is a copy of the original ARC-LM design and training documentation. The implementation remains in the sibling ARC-LM checkout (`../../../ARC-LM`), while run artifacts live in this directory. Historical `outputs/...` commands work locally through the ARC-LM `outputs` compatibility symlink.
+> **Implementation location:** The reusable ARC-LM implementation now lives in
+> `../../src/arc_lm/`; run artifacts live in this directory. Install the
+> WeirdLMs package with `python -m pip install -e .`, or use `PYTHONPATH=src`
+> from the repository root. Historical `outputs/...` paths below refer to the
+> original ARC-LM checkout; use `runs/arc-lm/...` for the migrated artifacts.
+> See [the update audit](docs/UPDATE_AUDIT.md) for batch-level gradient checks.
 
 # ARC‑LM: an Attractor Recurrent Cortex trained by Contrastive Trace Learning
 
@@ -9,9 +14,9 @@
 An offline, resumable training pipeline and a measured 50,000-step batch-8
 experiment are included. See [the reproduction guide](docs/TRAINING.md) and
 [measured findings](docs/FINDINGS.md). The canonical local checkpoint is
-`outputs/tinybrain-pretrained/final.pt` (with `latest.pt` containing the Adam
-and data-stream state for further training). Experiment outputs are intentionally
-ignored by Git.
+`runs/arc-lm/tinybrain-pretrained/final.pt` (with `latest.pt` containing the Adam
+and data-stream state for further training). Checkpoints are intentionally
+ignored by Git; text metrics and summaries are versioned.
 
 ```bash
 conda run -n pytorch314 python -m pytest -q
@@ -149,9 +154,9 @@ apply_update(model, upd, lr=1.0, trust=0.02)
 # ---- RL (GRPO-style group advantages) ----
 comp, logp = generate(model, prompt, n_new=128, temperature=1.0, top_k=50)
 tokens = torch.cat([prompt, comp], dim=1)
-adv = (rewards - rewards.mean()) / (rewards.std() + 1e-6)      # (B,) or (B,T)
+adv = (rewards - rewards.mean()) / (rewards.std() + 1e-6)      # (B,) or token-aligned
 mask = torch.zeros_like(tokens); mask[:, prompt.shape[1]:] = 1
-weights = adv[:, None].expand_as(tokens).float()               # signed!
+weights = adv.float()  # signed; (B,) broadcasts, or use an aligned (B,T)
 upd = compute_update(model, tokens, mask=mask, weights=weights)
 apply_update(model, upd, lr=1.0, trust=0.01)
 ```

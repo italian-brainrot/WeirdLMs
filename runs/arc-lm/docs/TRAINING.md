@@ -2,9 +2,11 @@
 
 ## 1. Environment and data
 
-From the repository root:
+From the WeirdLMs repository root, install the editable package if it is not
+already installed (or prefix commands with `PYTHONPATH=src`):
 
 ```bash
+python -m pip install -e .
 conda run -n pytorch314 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 conda run -n pytorch314 python -m pytest -q
 ```
@@ -42,7 +44,7 @@ length 256, width 256, four attractor layers, and `--pole-set rich`.
 
 ## 3. Reproduce the canonical pretraining schedule
 
-The supplied artifact is `outputs/tinybrain-pretrained/final.pt`; you do not need
+The supplied artifact is `runs/arc-lm/tinybrain-pretrained/final.pt`; you do not need
 to retrain it. The following commands reproduce the equivalent uninterrupted
 schedule in a separate directory. The supplied artifact was produced in
 resumable segments, as described below.
@@ -62,7 +64,7 @@ $HOME/Projects/basalt-unload/basalt-gpu \
   --trust .01 --w-trust .0005 --init-output-bias --bias-init-records 4096 \
   --eval-records 256 --eval-batch-size 4 --eval-batches 16 \
   --eval-every 1000 --checkpoint-every 1000 --log-every 1000 \
-  --output-dir outputs/repro-pretrained --cache-dir .arc_cache \
+  --output-dir runs/arc-lm/repro-pretrained --cache-dir .arc_cache \
   --device cuda --generate-prompt 'The mechanism is' --generate-tokens 32
 ```
 
@@ -74,12 +76,12 @@ is authoritative and the trainer infers it.
 ```bash
 $HOME/Projects/basalt-unload/basalt-gpu \
   conda run -n pytorch314 python -m arc_lm.train \
-  --resume outputs/repro-pretrained/latest.pt --steps 25000 \
+  --resume runs/arc-lm/repro-pretrained/latest.pt --steps 25000 \
   --batch-size 8 --seq-len 256 --optimizer adam --adam-lr .0003 \
   --trust .01 --w-trust .0005 \
   --eval-records 256 --eval-batch-size 4 --eval-batches 16 \
   --eval-every 1000 --checkpoint-every 1000 --log-every 1000 \
-  --output-dir outputs/repro-pretrained --cache-dir .arc_cache --device cuda
+  --output-dir runs/arc-lm/repro-pretrained --cache-dir .arc_cache --device cuda
 ```
 
 Repeat the same resume command with `--steps 35000 --adam-lr .0001`, and finally
@@ -94,7 +96,7 @@ step, not an additional segment length. The resulting schedule is:
 | 50,000 | 0.00005 | 30,600,000 |
 
 The supplied run used the same schedule in separate output directories and then
-copied the verified final model/optimizer state to `outputs/tinybrain-pretrained/`.
+copied the verified final model/optimizer state to `runs/arc-lm/tinybrain-pretrained/`.
 
 ## 4. Resume rules and checkpoint contents
 
@@ -120,11 +122,21 @@ further training.
 a different basis is rejected rather than silently ignored. `--init-output-bias`
 is only valid for a fresh run.
 
+Update and forward hyperparameters can also be changed deliberately on resume:
+`--beta`, `--free-sweeps`, `--nudge-sweeps`, `--gain`, `--damping`,
+`--logit-scale`, `--two-sided`/`--one-sided`, and `--weight-clip`. Omitted flags
+inherit the checkpoint value; explicitly supplied flags are applied to the loaded
+config and recorded in the new checkpoint. For example, add
+`--beta .05 --nudge-sweeps 24` to a resume command to test a lower-bias nudge.
+Shape-changing options such as width, depth, trace chunk size, vocabulary, and output-bias
+presence remain defined by the checkpoint; explicitly requesting a different
+shape/buffer size or adding an output bias is rejected rather than silently ignored.
+
 ## 5. Generate
 
 ```bash
-conda run -n pytorch314 python scripts/generate.py \
-  outputs/tinybrain-pretrained/final.pt \
+conda run -n pytorch314 python -m arc_lm.generation \
+  runs/arc-lm/tinybrain-pretrained/final.pt \
   'The mechanism is' --n-new 64 --temperature 0.7 --top-k 50 --device cuda
 ```
 
@@ -144,29 +156,47 @@ conda run -n pytorch314 python -m arc_lm.train \
 ```
 
 Each output directory contains `latest.pt`, `final.pt`, `metrics.jsonl`,
-`summary.json`, and optionally `generation.txt`. `outputs/` and `.arc_cache/`
-are ignored by Git; checkpoints are local artifacts, not committed binaries.
+`summary.json`, and optionally `generation.txt`. Checkpoints (`*.pt`) and
+`.arc_cache/` are ignored by Git; checkpoints are local artifacts, not committed
+binaries. Text metrics and summaries are intended to be versioned.
 `summary.json`'s `elapsed_sec` describes the latest training segment on a resumed
 run, while `tokens_trained` and `steps_completed` are cumulative. The full
 segmented log is in `metrics.jsonl`.
 
 ## 7. Historical baseline
 
-`outputs/tinybrain-lr02/final.pt` is the earlier 20,000-step, default-pole,
+`runs/arc-lm/tinybrain-lr02/final.pt` is the earlier 20,000-step, default-pole,
 conservative-SGD checkpoint. It is retained for comparison, not as the canonical
 SFT starting point. Its original reproduction command used `--optimizer sgd`
 (the default), `--lr 0.2 --trust 0.02`, batch size 4, and the six default poles.
 See [FINDINGS.md](FINDINGS.md) for the measured comparison and the reasons the
 new schedule was selected.
 
-## 8. Repository layout
+## 8. Update audit and evaluation
+
+Use [UPDATE_AUDIT.md](UPDATE_AUDIT.md) for the exact batch-reference definition
+and measured update findings. The commands are:
+
+```bash
+python -m arc_lm.audit --checkpoint runs/arc-lm/tinybrain-pretrained/final.pt \
+  --data /path/to/tinybrain_pretrain.jsonl --seq-len 33 --device cuda
+python -m arc_lm.evaluate --checkpoint runs/arc-lm/tinybrain-pretrained/final.pt \
+  --data /path/to/tinybrain_pretrain.jsonl --eval-batches 256 --device cuda \
+  --output /tmp/arc-evaluation.json
+```
+
+The evaluator infers sequence length, split size, seed, and evaluation batch
+size from the checkpoint's training arguments unless explicitly overridden.
+
+## 9. Repository layout
 
 ```text
-arc_lm/arc_lm.py       model, fixed traces, contrastive updates, adaptive optimizer
-arc_lm/data.py         byte tokenizer, JSONL index, packed resumable stream
-arc_lm/train.py        training CLI, prior initialization, checkpoints, validation
-scripts/               thin training and generation entry points
-tests/                 numerical, optimizer, generation, and data regression tests
-docs/                  reproduction guide and measured findings
-outputs/               local checkpoints and experiment logs (ignored)
+src/arc_lm/arc_lm.py    model, fixed traces, contrastive updates, adaptive optimizer
+src/arc_lm/data.py      byte tokenizer, JSONL index, packed resumable stream
+src/arc_lm/train.py     training CLI, prior initialization, checkpoints, validation
+src/arc_lm/audit.py     independent autograd batch-update reference and diagnostics
+src/arc_lm/evaluate.py  fixed-split checkpoint evaluator
+src/arc_lm/generation.py  checkpoint generation CLI
+tests/                  numerical, optimizer, audit, generation, and data tests
+runs/arc-lm/            checkpoints, metrics, summaries, and findings
 ```
