@@ -11,6 +11,7 @@
 ## Project layout
 
 - `runs` folder where each run is a separate folder with a descriptive name, inside it are results, docs, findings, plots, custom code, etc.
+- Only sufficiently different runs should get a new folder. Tuning, longer runs, small fixes should be added as updates to existing runs to avoid spam.
 - Each run folder should have a very short `SUMMARY.md` with brief description and result of the run, to get a quick overview of all runs.
 - Library with reusable code that future sessions can use (backwards compatibility with past runs is not necessary). Keep it simple, complex code specific to a run should be kept in that run's folder.
 - `data` folder for large untracked files not specific to runs, that future sessions can reuse.
