@@ -170,6 +170,51 @@ def test_trainer_smoke_and_resume(tmp_path):
     assert payload["optimizer_state"]["state"]
 
 
+def test_muon_trainer_smoke_and_resume(tmp_path):
+    data = tmp_path / "records.jsonl"
+    _write_records(data)
+    output = tmp_path / "muon_run"
+    muon_args = [
+        "--optimizer", "muon", "--muon-lr", ".01", "--muon-min-lr", ".001",
+        "--muon-weight-decay", "0", "--muon-ns-steps", "3",
+    ]
+    summary = train(_smoke_args(data, output, muon_args))
+    assert summary["status"] == "complete"
+    assert summary["training"]["optimizer"] == "muon"
+    assert summary["training"]["steps_completed"] == 1
+    _model, payload = load_model_checkpoint(output / "final.pt")
+    assert payload["optimizer_name"] == "muon"
+    assert payload["optimizer_state"]["state"]
+
+    resumed = train(_smoke_args(data, output, [
+        "--resume", str(output / "latest.pt"), "--steps", "2", *muon_args,
+    ]))
+    assert resumed["training"]["steps_completed"] == 2
+    resumed_model, payload = load_model_checkpoint(output / "final.pt")
+    assert payload["step"] == 2
+    assert payload["optimizer_name"] == "muon"
+
+    # A resumed run must reproduce an uninterrupted run, including both Muon
+    # momentum and auxiliary Adam moments, rather than just advance the step.
+    reference = tmp_path / "muon_reference"
+    train(_smoke_args(data, reference, [*muon_args, "--steps", "2"]))
+    reference_model, _ = load_model_checkpoint(reference / "final.pt")
+    for name, value in resumed_model.state_dict().items():
+        torch.testing.assert_close(value, reference_model.state_dict()[name])
+
+
+def test_resume_rejects_optimizer_mismatch(tmp_path):
+    data = tmp_path / "records.jsonl"
+    _write_records(data)
+    output = tmp_path / "adam_run"
+    train(_smoke_args(data, output))
+    with pytest.raises(ValueError, match="checkpoint uses"):
+        train(_smoke_args(data, output, [
+            "--resume", str(output / "latest.pt"), "--steps", "2",
+            "--optimizer", "muon",
+        ]))
+
+
 def test_invalid_decay_floor_is_rejected():
     with pytest.raises(ValueError, match="decay floors"):
         small_config(bank_rho_min=(0.0,))

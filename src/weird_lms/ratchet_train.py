@@ -9,7 +9,9 @@ comparable.  Example::
       --output-dir runs/ratchet/tinybrain --steps 50000 \
       --batch-size 8 --seq-len 256 --device cuda
 
-``--steps`` is the total target step when resuming.
+``--steps`` is the total target step when resuming.  Add ``--optimizer muon``
+to use hidden-matrix Muon updates with AdamW for embeddings, the output head,
+and scalar/vector parameters; the default remains AdamW.
 """
 from __future__ import annotations
 

@@ -12,7 +12,8 @@ Example::
       --batch-size 8 --seq-len 256 --device cuda
 
 ``--steps`` is the total target step when resuming.  Checkpoints contain the
-model, AdamW state, packed-stream state, and Torch RNG states.
+model, optimizer state, packed-stream state, and Torch RNG states.  The default
+is AdamW; ``--optimizer muon`` enables hybrid Muon/AdamW optimization.
 """
 from __future__ import annotations
 
@@ -119,13 +120,25 @@ def split_indices(
     return permutation[eval_count:].copy(), permutation[:eval_count].copy()
 
 
-def learning_rate(step: int, args: argparse.Namespace) -> float:
-    """Linear warmup followed by cosine decay; ``step`` is zero-based."""
+def learning_rate(
+    step: int,
+    args: argparse.Namespace,
+    *,
+    base_lr: float | None = None,
+    min_lr: float | None = None,
+) -> float:
+    """Linear warmup followed by cosine decay; ``step`` is zero-based.
+
+    The optional endpoints let the hybrid Muon optimizer use a different
+    schedule for matrix weights while retaining the original AdamW schedule.
+    """
+    lr = args.lr if base_lr is None else base_lr
+    minimum = args.min_lr if min_lr is None else min_lr
     if step < args.warmup_steps:
-        return args.lr * (step + 1) / max(args.warmup_steps, 1)
+        return lr * (step + 1) / max(args.warmup_steps, 1)
     denominator = max(args.steps - args.warmup_steps - 1, 1)
     progress = min(max((step - args.warmup_steps) / denominator, 0.0), 1.0)
-    return args.min_lr + 0.5 * (args.lr - args.min_lr) * (1.0 + math.cos(math.pi * progress))
+    return minimum + 0.5 * (lr - minimum) * (1.0 + math.cos(math.pi * progress))
 
 
 @torch.no_grad()
@@ -243,6 +256,71 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise ValueError("require 0 <= min_lr <= lr and lr > 0")
     if args.warmup_steps < 0 or args.weight_decay < 0 or args.grad_clip <= 0:
         raise ValueError("invalid warmup, weight decay, or gradient clipping setting")
+    optimizer_name = getattr(args, "optimizer", "adamw")
+    if optimizer_name not in ("adamw", "muon"):
+        raise ValueError("optimizer must be 'adamw' or 'muon'")
+    if optimizer_name == "muon":
+        muon_lr = getattr(args, "muon_lr", 0.02)
+        muon_min_lr = getattr(args, "muon_min_lr", 0.002)
+        muon_weight_decay = getattr(args, "muon_weight_decay", None)
+        if muon_lr <= 0 or muon_min_lr < 0 or muon_min_lr > muon_lr:
+            raise ValueError("require 0 <= muon_min_lr <= muon_lr and muon_lr > 0")
+        if not 0.0 <= getattr(args, "muon_momentum", 0.95) < 1.0:
+            raise ValueError("muon_momentum must be in [0, 1)")
+        if getattr(args, "muon_ns_steps", 5) < 1:
+            raise ValueError("muon_ns_steps must be positive")
+        if muon_weight_decay is not None and muon_weight_decay < 0:
+            raise ValueError("muon_weight_decay must be non-negative")
+
+
+def _build_optimizer(model: torch.nn.Module, args: argparse.Namespace):
+    """Construct the selected optimizer without changing the AdamW default."""
+    optimizer_name = getattr(args, "optimizer", "adamw")
+    if optimizer_name == "adamw":
+        return torch.optim.AdamW(
+            model.parameters(),
+            lr=args.lr,
+            betas=(args.beta1, args.beta2),
+            eps=args.adam_eps,
+            weight_decay=args.weight_decay,
+        )
+    if optimizer_name == "muon":
+        from .muon import make_muon_optimizer
+
+        return make_muon_optimizer(
+            model,
+            muon_lr=args.muon_lr,
+            adam_lr=args.lr,
+            muon_weight_decay=(
+                args.weight_decay
+                if args.muon_weight_decay is None
+                else args.muon_weight_decay
+            ),
+            adam_weight_decay=args.weight_decay,
+            momentum=args.muon_momentum,
+            betas=(args.beta1, args.beta2),
+            eps=args.adam_eps,
+            ns_steps=args.muon_ns_steps,
+            nesterov=args.muon_nesterov,
+        )
+    raise ValueError(f"unknown optimizer: {optimizer_name}")
+
+
+def _set_learning_rates(
+    step: int, args: argparse.Namespace, optimizer
+) -> tuple[float, float | None]:
+    """Set group LRs and return ``(adam_lr, muon_lr)`` for logging."""
+    adam_lr = learning_rate(step, args)
+    if getattr(args, "optimizer", "adamw") != "muon":
+        for group in optimizer.param_groups:
+            group["lr"] = adam_lr
+        return adam_lr, None
+    muon_lr = learning_rate(
+        step, args, base_lr=args.muon_lr, min_lr=args.muon_min_lr
+    )
+    for group in optimizer.param_groups:
+        group["lr"] = muon_lr if group.get("use_muon", False) else adam_lr
+    return adam_lr, muon_lr
 
 
 def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
@@ -338,17 +416,20 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
                     f"checkpoint step {start_step} exceeds requested total steps {args.steps}"
                 )
 
-        optimizer = torch.optim.AdamW(
-            model.parameters(),
-            lr=args.lr,
-            betas=(args.beta1, args.beta2),
-            eps=args.adam_eps,
-            weight_decay=args.weight_decay,
-        )
+        optimizer = _build_optimizer(model, args)
         if resume_payload is not None:
+            saved_optimizer_name = resume_payload.get(
+                "optimizer_name",
+                resume_payload.get("training_args", {}).get("optimizer", "adamw"),
+            )
+            if saved_optimizer_name != getattr(args, "optimizer", "adamw"):
+                raise ValueError(
+                    f"checkpoint uses {saved_optimizer_name!r}, but resume requested "
+                    f"{getattr(args, 'optimizer', 'adamw')!r}; use the original optimizer"
+                )
             saved_optimizer = resume_payload.get("optimizer_state")
             if saved_optimizer is None:
-                raise ValueError("transformer checkpoint has no AdamW state; cannot resume exactly")
+                raise ValueError("checkpoint has no optimizer state; cannot resume exactly")
             optimizer.load_state_dict(saved_optimizer)
             for state in optimizer.state.values():
                 for key, value in state.items():
@@ -394,6 +475,7 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
                 data_signature=signature,
                 training_args=vars(args).copy(),
                 optimizer_state=_cpu(optimizer.state_dict()),
+                optimizer_name=getattr(args, "optimizer", "adamw"),
                 torch_rng_state=torch.get_rng_state(),
                 cuda_rng_state=(
                     torch.cuda.get_rng_state_all() if device.type == "cuda" else []
@@ -440,9 +522,7 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
 
         last_eval = initial_validation
         for step in range(start_step, args.steps):
-            lr = learning_rate(step, args)
-            for group in optimizer.param_groups:
-                group["lr"] = lr
+            lr, muon_lr = _set_learning_rates(step, args, optimizer)
             batch = torch.from_numpy(stream.next_batch()).long().to(device)
             model.train()
             optimizer.zero_grad(set_to_none=True)
@@ -459,7 +539,7 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
             tokens_trained = int(stream.sequences_yielded * (args.seq_len - 1))
 
             if completed % args.log_every == 0 or completed == args.steps:
-                log({
+                row = {
                     "event": "train",
                     "step": completed,
                     "loss": float(loss.item()),
@@ -469,7 +549,11 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
                     "records_read": stream.records_read,
                     "tokens_trained": tokens_trained,
                     "elapsed_sec": time.time() - started,
-                })
+                }
+                if muon_lr is not None:
+                    row["muon_lr"] = muon_lr
+                    row["adam_lr"] = lr
+                log(row)
             if completed % args.eval_every == 0 or completed == args.steps:
                 validation = evaluate(model, eval_batches, device, return_batches=True)
                 batch_nll = validation.pop("batch_nll")
@@ -527,7 +611,17 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
                 "eval_batch_size": args.eval_batch_size,
                 "seq_len": args.seq_len,
                 "device": str(device),
-                "optimizer": "adamw",
+                "optimizer": getattr(args, "optimizer", "adamw"),
+                "optimizer_config": {
+                    "muon_lr": getattr(args, "muon_lr", None),
+                    "muon_min_lr": getattr(args, "muon_min_lr", None),
+                    "muon_momentum": getattr(args, "muon_momentum", None),
+                    "muon_ns_steps": getattr(args, "muon_ns_steps", None),
+                    "muon_nesterov": getattr(args, "muon_nesterov", None),
+                    "muon_weight_decay": getattr(args, "muon_weight_decay", None),
+                    "adam_lr": args.lr,
+                    "adam_min_lr": args.min_lr,
+                },
                 "final_batch_nll": final_batch_nll,
             },
             "args": vars(args).copy(),
@@ -579,6 +673,21 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--warmup-steps", type=int, default=2000)
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--grad-clip", type=float, default=1.0)
+    parser.add_argument(
+        "--optimizer", choices=("adamw", "muon"), default="adamw",
+        help="AdamW for all parameters, or hybrid Muon/AdamW",
+    )
+    parser.add_argument("--muon-lr", type=float, default=0.02)
+    parser.add_argument("--muon-min-lr", type=float, default=0.002)
+    parser.add_argument("--muon-momentum", type=float, default=0.95)
+    parser.add_argument("--muon-ns-steps", type=int, default=5)
+    parser.add_argument(
+        "--muon-nesterov", action=argparse.BooleanOptionalAction, default=True,
+    )
+    parser.add_argument(
+        "--muon-weight-decay", type=float, default=None,
+        help="Muon matrix weight decay; defaults to --weight-decay",
+    )
     parser.add_argument("--beta1", type=float, default=0.9)
     parser.add_argument("--beta2", type=float, default=0.95)
     parser.add_argument("--adam-eps", type=float, default=1e-8)

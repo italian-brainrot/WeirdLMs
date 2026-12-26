@@ -1,8 +1,10 @@
-"""Evaluate Ratchet-LM and a transformer on one shared TinyBrain holdout.
+"""Evaluate Ratchet-LM checkpoints and a transformer on one shared holdout.
 
-Both checkpoints use the ARC deterministic record split and the same packed
-validation stream.  This is intentionally a small, standalone utility rather
-than a modification of the BTLM overlap-auditing comparison script.
+The checkpoints use the ARC deterministic record split and the same packed
+validation stream.  Repeat ``--ratchet-checkpoint`` to compare independent
+Ratchet runs (for example, AdamW versus Muon) without changing the data stream.
+This is intentionally a small, standalone utility rather than a modification
+of the BTLM overlap-auditing comparison script.
 """
 from __future__ import annotations
 
@@ -92,16 +94,37 @@ def evaluate(args: argparse.Namespace) -> dict:
             },
             "models": {},
         }
-        for name, path, loader in (
-            ("ratchet", args.ratchet_checkpoint, load_ratchet_checkpoint),
-            ("transformer", args.transformer_checkpoint, load_transformer_checkpoint),
-        ):
-            if path is None:
-                continue
+        ratchet_paths = args.ratchet_checkpoint
+        if isinstance(ratchet_paths, (str, Path)):
+            ratchet_paths = [ratchet_paths]
+        entries = []
+        used_names = set()
+        for checkpoint_index, path in enumerate(ratchet_paths):
+            # Keep the original single-checkpoint schema, while allowing a
+            # repeated flag to compare independent Ratchet optimizer runs.
+            name = "ratchet" if len(ratchet_paths) == 1 else Path(path).parent.name
+            if name in used_names:
+                name = f"{name}_{checkpoint_index + 1}"
+            used_names.add(name)
+            entries.append((name, path, load_ratchet_checkpoint))
+        if args.transformer_checkpoint is not None:
+            transformer_name = "transformer"
+            suffix = 1
+            while transformer_name in used_names:
+                transformer_name = f"transformer_{suffix}"
+                suffix += 1
+            entries.append((
+                transformer_name, args.transformer_checkpoint, load_transformer_checkpoint
+            ))
+        for name, path, loader in entries:
             model, payload = loader(path, args.device)
             result["models"][name] = {
                 "checkpoint": str(path),
                 "step": int(payload.get("step", -1)),
+                "optimizer": payload.get(
+                    "optimizer_name",
+                    payload.get("training_args", {}).get("optimizer", "adamw"),
+                ),
                 "parameters": model.parameter_count(),
                 "all_parameters_finite": all(
                     bool(torch.isfinite(parameter).all()) for parameter in model.parameters()
@@ -120,7 +143,10 @@ def evaluate(args: argparse.Namespace) -> dict:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ratchet-checkpoint", required=True)
+    parser.add_argument(
+        "--ratchet-checkpoint", required=True, action="append",
+        help="Ratchet checkpoint; repeat to compare multiple runs on one stream",
+    )
     parser.add_argument("--transformer-checkpoint")
     parser.add_argument("--data")
     parser.add_argument("--cache-dir", default="data/.arc_cache")

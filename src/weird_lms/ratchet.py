@@ -13,11 +13,12 @@ It returns causal predictions, predictive variances, and the carried state.
 All core arithmetic is float32 (or float64 when requested by the input), even
 when the surrounding network runs under autocast.
 
-This module intentionally implements the tractable part of the Ratchet-LM
-proposal first: exact cores, residual timescale banks, uncertainty, and a
-hybrid attention trunk.  The output head remains an ordinary cross-entropy
-head; a full vocabulary-sized Bayesian output-head posterior is not needed for
-this first trainable implementation.
+This module implements exact cores, residual timescale banks, uncertainty,
+and a hybrid attention trunk.  The output head remains an ordinary
+cross-entropy head; a full vocabulary-sized Bayesian output-head posterior is
+still a separate proposal.  Muon optimization is provided by ``muon.py`` and
+can be selected by the shared trainer without changing this model's forward
+pass.
 """
 from __future__ import annotations
 

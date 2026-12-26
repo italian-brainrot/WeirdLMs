@@ -1,6 +1,6 @@
 # Ratchet-LM findings
 
-## Preserved TinyBrain run
+## Preserved AdamW TinyBrain run
 
 The run used `exnivo/tinybrain-base` revision
 `a2afb21de9f2c990212bc745d866cbe2878f744a` (3,013,308 records), UTF-8 byte
@@ -41,25 +41,32 @@ reported final model.
 ## Shared held-out comparison
 
 `ratchet_eval.py` constructed one stream from the 256 ARC-held-out records and
-evaluated both checkpoints on **256 batches × 4 sequences × 255 targets =
-261,120 targets**.  Both models were evaluated with the same next-token
+evaluated the checkpoints on **256 batches × 4 sequences × 255 targets =
+261,120 targets**.  All models were evaluated with the same next-token
 alignment and byte vocabulary.
 
 | Model | Parameters | NLL | Bits/byte | Perplexity |
 |---|---:|---:|---:|---:|
-| **Ratchet-LM, final 50k** | 2,461,256 | **1.306702** | **1.885173** | **3.693972** |
-| Transformer, 50k | 1,927,680 | 1.411875 | 2.036906 | 4.103644 |
-| Ratchet-LM, best-fixed-val 47k | 2,461,256 | 1.310653 | 1.890872 | 3.708594 |
+| **Ratchet-LM + Muon, final 50k** | 2,461,256 | **1.221776** | **1.762650** | **3.393208** |
+| Ratchet-LM + AdamW, final 50k | 2,461,256 | 1.306702 | 1.885173 | 3.693972 |
+| Transformer + AdamW, 50k | 1,927,680 | 1.411875 | 2.036906 | 4.103644 |
 
-Ratchet's final NLL was **0.105173 nats/target lower** than the transformer on
-this exact stream.  All evaluated parameters were finite.  The transformer was
+The earlier 47,000-step AdamW checkpoint scored 1.310653 on the same protocol
+(see `tinybrain/shared_evaluation.json`).  The Muon Ratchet's final NLL was
+**0.084927 nats/target lower** than the AdamW Ratchet and **0.190100
+nats/target lower** than the transformer on this exact
+stream.  The AdamW Ratchet's final NLL was **0.105173 nats/target lower** than
+the transformer.  Muon had a lower mean batch NLL than AdamW in **254 of 256**
+paired batches (median paired improvement 0.064857 nats/batch).  All evaluated
+parameters were finite.  The transformer was
 re-evaluated here rather than quoting its older 254-record number (1.432798),
 because this utility intentionally uses all 256 ARC-held-out records and does
 not perform the BTLM overlap exclusion.  Thus the table is a valid direct
 Ratchet/transformer comparison, but it is not a claim about the older BTLM
 comparison protocol.
 
-The final 64-byte generation sample for prompt `The mechanism is` was:
+The AdamW run's final 64-byte generation sample for prompt `The mechanism is`
+was:
 
 ```text
  an inequality of regular integration, researching waves of bloo
@@ -67,6 +74,71 @@ The final 64-byte generation sample for prompt `The mechanism is` was:
 
 This is a byte-level sample, not evidence of reliable prose or downstream
 instruction-following quality.
+
+## Muon implementation and full TinyBrain run
+
+`src/weird_lms/muon.py` implements the single-device Muon update and a hybrid
+`MuonWithAuxAdam` optimizer.  Hidden matrix weights use momentum plus five
+quintic Newton–Schulz iterations; embeddings, output heads, norms, and biases
+use AdamW.  The implementation preserves gradients, supports higher-rank
+weights by flattening them for orthogonalization, and round-trips both momentum
+and Adam moments through checkpoints.  The shared trainer exposes
+`--optimizer muon`, independent `--muon-lr`/`--muon-min-lr` schedules, and
+`--muon-weight-decay`; the default remains AdamW.
+
+The full Muon run used the same **2,461,256-parameter** Ratchet architecture,
+TinyBrain source blob (passed explicitly as `--data` because the default HF
+cache was not present), deterministic split, batch 8, sequence length 256, and
+**50,000 steps / 102,000,000 target tokens** as the AdamW run.  Its settings
+were Muon LR 0.005/minimum 0.0005, momentum 0.95, five NS steps, Nesterov
+updates, and zero Muon matrix weight decay; auxiliary AdamW LR was 0.001 with
+minimum 0.0001 and weight decay 0.1.  Warmup was 2,000 steps followed by cosine
+decay, with gradient clipping 1.0.  Training took **1,649.01 seconds** (about
+27m29s) on the RTX 5070 Ti.  The final fixed 16-batch validation NLL was
+**1.247322**, and step 50,000 was also the best fixed-validation checkpoint.
+The larger shared-holdout result is **1.221776 NLL**, reported above.
+
+The Muon run's final 64-byte generation sample for prompt `The mechanism is`
+was:
+
+```text
+ an individual success of its specific result.
+
+**Examples: Solv
+```
+
+This is a byte-level sample, not evidence of reliable prose or downstream
+instruction-following quality.
+
+### Optimizer screens
+
+The following screens used the same model and data split.  The 1k screens used
+a 200-step warmup; the 5k screens used a 500-step warmup.  They guided the
+hyperparameters but are not directly comparable to the 50k curves.  All Muon
+screens used five NS steps, momentum 0.95, Nesterov updates, and the listed
+weight decay.
+
+| Steps | Optimizer / settings | Fixed-val NLL | Approx. wall time |
+|---:|---|---:|---:|
+| 1,000 | Muon LR 0.01, Adam LR 0.0003, Muon WD 0 | 1.930342 | 29 s |
+| 1,000 | Muon LR 0.02, Adam LR 0.0003, Muon WD 0 | 1.938064 | 27 s |
+| 1,000 | Muon LR 0.04, Adam LR 0.0003, Muon WD 0 | 1.989624 | 29 s |
+| 5,000 | AdamW LR 0.0003, WD 0.1 | 1.655911 | 101 s |
+| 5,000 | Muon LR 0.0025, Adam LR 0.0003, Muon WD 0 | 1.531711 | 170 s |
+| 5,000 | Muon LR 0.005, Adam LR 0.0003, Muon WD 0 | 1.534326 | 154 s |
+| 5,000 | Muon LR 0.01, Adam LR 0.0003, Muon WD 0 | 1.556992 | 146 s |
+| 5,000 | Muon LR 0.02, Adam LR 0.0003, Muon WD 0 | 1.594067 | 151 s |
+| 5,000 | Muon LR 0.005, Adam LR 0.001, Muon WD 0 | **1.525377** | 142 s |
+| 5,000 | Muon LR 0.005, Adam LR 0.0003, Muon WD 0.1 | 1.545401 | 149 s |
+
+Machine-readable settings and results are in
+[`screen_results.json`](../tinybrain-muon/screen_results.json).
+
+Thus the final run selected the best 5k screen (Muon LR 0.005 and auxiliary
+AdamW LR 0.001), rather than assuming the reference default LR 0.02 was best
+for this small model.  The final 50k comparison also changes the auxiliary LR
+and Muon decay relative to the preserved AdamW run, so it should be read as a
+tuned optimizer comparison, not a controlled one-variable ablation.
 
 ## Short architecture screens
 
@@ -95,9 +167,10 @@ predictions, 7.672e-12 for variances, 7.105e-15 for precision state,
 information check uses the sequential predictive pivots
 `0.5 * sum(log1p(variance / rho))`.
 
-This is one seed and one small byte-level corpus/run.  It does not establish
+These are one-seed, small byte-level corpus results.  They do not establish
 streaming/continual-learning superiority, long-context associative recall,
 or scaling laws.  The implementation does not yet include the proposal's full
-Böhning output-head posterior, BOCPD regime mixture, Muon optimizer, RL update,
-or cached full-model streaming inference.  Those remain separate experiments,
-not hidden assumptions behind the reported NLL.
+Böhning output-head posterior, BOCPD regime mixture, RL update, or cached
+full-model streaming inference.  Those remain separate experiments, not hidden
+assumptions behind the reported NLL.  Muon is implemented and evaluated here,
+but its benefit should be confirmed with additional seeds and larger runs.

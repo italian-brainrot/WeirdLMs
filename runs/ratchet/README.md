@@ -14,14 +14,56 @@ shared evaluation are in `ratchet_train.py` and `ratchet_eval.py`.
 - A pre-norm RMSNorm/SwiGLU transformer trunk with RoPE and causal attention
   every `attn_every` layers (`0` gives a pure linear trunk).
 - Portable checkpoints and the same resumable TinyBrain data stream, split,
-  optimizer schedule, and evaluation code as the transformer baseline.
+  and evaluation code as the transformer baseline, with configurable optimizer
+  schedules.
+- Single-device hybrid Muon/AdamW optimization: momentum and five
+  Newton–Schulz iterations for hidden matrices, with AdamW for embeddings,
+  output heads, norms, and biases.  The implementation is in
+  `src/weird_lms/muon.py` and is selectable with `--optimizer muon`.
 
-The first working version deliberately keeps an ordinary cross-entropy output
-head.  The proposal's full vocabulary-sized Böhning output posterior, BOCPD
-regime mixture, Muon optimizer, and RL-specific unified update are not claimed
-to be implemented.  `conjugate_core_step` provides a literal streaming core
-step; full-model generation still recomputes the context and does not yet have
-a KV/core cache.
+The output head deliberately remains an ordinary cross-entropy head.  The
+proposal's full vocabulary-sized Böhning output posterior, BOCPD regime
+mixture, and RL-specific unified update are not claimed to be implemented.
+`conjugate_core_step` provides a literal streaming core step; full-model
+generation still recomputes the context and does not yet have a KV/core cache.
+
+## Muon optimizer
+
+Muon applies SGD momentum to a matrix gradient and approximately orthogonalizes
+that update with the quintic Newton–Schulz iteration.  The local implementation
+uses bfloat16 for CUDA floating-point matrices, restores the parameter dtype for
+the update, and includes the reference shape-aware spectral-norm scaling.  It
+does not mutate the gradient.  Embeddings and the final `head` are kept in the
+AdamW group, as recommended for input/output layers; all other matrix weights
+use Muon.  Both groups have independent warmup/cosine schedules and are saved
+in the same resumable checkpoint.
+
+The preserved Muon run used matrix LR **0.005** (minimum 0.0005), auxiliary
+AdamW LR **0.001** (minimum 0.0001), momentum **0.95**, five NS steps, Nesterov
+updates, and zero Muon matrix weight decay.  The auxiliary AdamW weight decay
+was 0.1.  From the repository root:
+
+```bash
+PYTHONPATH=src python -m weird_lms.ratchet_train \
+  --output-dir runs/ratchet/tinybrain-muon --steps 50000 \
+  --batch-size 8 --seq-len 256 --d-model 192 --n-layers 4 --n-heads 4 \
+  --d-ff 768 --d-head 48 --d-value 48 --chunk-size 64 --n-banks 1 \
+  --bank-rho-min .95 --attn-every 2 --device cuda \
+  --optimizer muon --muon-lr .005 --muon-min-lr .0005 \
+  --muon-weight-decay 0 --muon-momentum .95 --muon-ns-steps 5 \
+  --lr .001 --min-lr .0001 --warmup-steps 2000 --weight-decay .1 \
+  --eval-records 256 --eval-batches 16 --eval-batch-size 4 \
+  --eval-every 1000 --checkpoint-every 1000 --log-every 100 \
+  --generate-tokens 64
+```
+
+On a GPU shared with the local inference server, prefix the command with
+`~/Projects/basalt-unload/basalt-gpu` as described below.  Resume with the same
+`--optimizer muon` and schedule arguments; the trainer rejects accidental
+optimizer-type mismatches.  See [`docs/FINDINGS.md`](docs/FINDINGS.md) for the
+short learning-rate screens and the measured 50k result, and
+[`tinybrain-muon/screen_results.json`](tinybrain-muon/screen_results.json) for
+the machine-readable screen settings and metrics.
 
 ### Decay convention and numerical guard
 
@@ -106,15 +148,20 @@ state.
 ```bash
 PYTHONPATH=src python -m weird_lms.ratchet_eval \
   --ratchet-checkpoint runs/ratchet/tinybrain/final.pt \
+  --ratchet-checkpoint runs/ratchet/tinybrain-muon/final.pt \
   --transformer-checkpoint runs/transformer/tinybrain/final.pt \
   --eval-records 256 --eval-batches 256 --eval-batch-size 4 \
   --seq-len 256 --device cuda \
-  --output runs/ratchet/tinybrain/shared_evaluation.json
+  --output runs/ratchet/tinybrain-muon/shared_evaluation.json
 ```
 
-This evaluates both models on the same 256 ARC-held-out records and packed
-stream (261,120 next-token targets).  It is a direct Ratchet/transformer
-comparison; it is not the older 254-record BTLM-filtered comparison set.
+Repeat `--ratchet-checkpoint` to evaluate any number of Ratchet runs on the
+same stream.  With one checkpoint the output key remains `ratchet`; with
+multiple checkpoints, keys are the checkpoint parent directory names.  The
+preserved comparison evaluates all three models on the same 256 ARC-held-out
+records and packed stream (261,120 next-token targets).  It is a direct
+Ratchet/transformer comparison; it is not the older 254-record BTLM-filtered
+comparison set.
 
 ## Tests
 
@@ -123,5 +170,6 @@ PYTHONPATH=src pytest -q tests/test_ratchet.py
 PYTHONPATH=src pytest -q
 ```
 
-See [findings](docs/FINDINGS.md) for the preserved training and screening
-results and [the run summary](../tinybrain/SUMMARY.md) for the quick overview.
+See [findings](docs/FINDINGS.md) for the preserved training, optimizer screens,
+and comparison results.  Quick overviews are available for the
+[AdamW run](../tinybrain/SUMMARY.md) and [Muon run](../tinybrain-muon/SUMMARY.md).

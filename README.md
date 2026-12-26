@@ -52,8 +52,12 @@ PYTHONPATH=src python -m weird_lms.ratchet_train \
   --device cuda
 ```
 
-See [`runs/ratchet/README.md`](runs/ratchet/README.md) for the full command,
-core audit, resume rules, evaluation utility, and implementation scope.
+A hybrid Muon/AdamW variant is also implemented and was pretrained on the same
+TinyBrain stream.  Its final 50,000-step checkpoint scored **1.221776 NLL** on
+the shared 256-batch ARC holdout, versus **1.306702** for the AdamW Ratchet run
+and **1.411875** for the transformer.  See
+[`runs/ratchet/README.md`](runs/ratchet/README.md) for both commands, the core
+audit, resume rules, evaluation utility, and implementation scope.
 
 ## ARC-LM update audit
 

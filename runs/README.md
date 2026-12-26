@@ -16,11 +16,13 @@ The same evaluation gives ARC-LM canonical **1.678182**, ARC-LM update-fidelity 
 
 | Run | Logged steps | Key validation result |
 |---|---:|---:|
-| [`tinybrain`](ratchet/tinybrain/) | 50,000 | Fixed 16-batch NLL **1.332787**; shared 256-batch ARC holdout **1.306702** |
+| [`tinybrain`](ratchet/tinybrain/) | 50,000 | AdamW; fixed 16-batch NLL **1.332787**; shared 256-batch ARC holdout **1.306702** |
+| [`tinybrain-muon`](ratchet/tinybrain-muon/) | 50,000 | Hybrid Muon/AdamW; fixed 16-batch NLL **1.247322**; shared 256-batch ARC holdout **1.221776** |
 
-The Ratchet run uses exact gated RLS/Cholesky cores in a hybrid transformer
+Both Ratchet runs use exact gated RLS/Cholesky cores in a hybrid transformer
 trunk. On the same 256-batch/261,120-target stream, the transformer baseline
-scored **1.411875** NLL. See [`ratchet/docs/FINDINGS.md`](ratchet/docs/FINDINGS.md)
+scored **1.411875** NLL. The Muon run improves on the AdamW Ratchet run by
+**0.084927 nats/target**. See [`ratchet/docs/FINDINGS.md`](ratchet/docs/FINDINGS.md)
 for the protocol, screening ablations, core audit, and limitations.
 
 ## BTLM
