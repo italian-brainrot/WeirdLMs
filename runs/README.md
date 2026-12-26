@@ -2,7 +2,15 @@
 
 Every actual run directory has a short `SUMMARY.md`. DeltaLM experiment directories also have an overview summary because each contains two related runs.
 
-Metrics below are reproduced as logged; evaluation batches differ, so these values should not be used to rank runs across architectures.
+Metrics below are reproduced as logged; evaluation batches differ, so these values should not be used to rank runs across architectures. The transformer run includes a separate shared held-out comparison; see [the findings](transformer/docs/FINDINGS.md).
+
+## Transformer baseline
+
+| Run | Logged steps | Shared 254-record validation NLL |
+|---|---:|---:|
+| [`tinybrain`](transformer/tinybrain/) | 50,000 | **1.432798** |
+
+The same evaluation gives ARC-LM canonical **1.678182**, ARC-LM update-fidelity candidate **1.673585**, and BTLM **2.360815**. The transformer and canonical ARC-LM runs both processed 102M target tokens and have nearly matched parameter counts. See [the comparison protocol](transformer/docs/FINDINGS.md).
 
 ## BTLM
 
@@ -46,4 +54,4 @@ commands and [`btlm/docs/FINDINGS.md`](btlm/docs/FINDINGS.md) for the ablation.
 | [`tinybrain_small`](deltalm/tinybrain_small/) | 200-step GPU + 200-step CPU benchmark | GPU **9.484760**; CPU **9.484797** |
 | [`tinybrain_proper`](deltalm/tinybrain_proper/) | 23,318-step stabilized + 24,086-step diverged | Best **6.050504**; diverged final **59.311873** |
 
-The excluded conventional DeltaLM `base_tinybrain` runs are not listed here; they remain in the DeltaLM checkout.
+The historical conventional DeltaLM `base_tinybrain` runs were not migrated and are not listed here. The new self-contained transformer baseline is under [`transformer/`](transformer/).

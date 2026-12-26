@@ -4,7 +4,7 @@ A project for experiments with unusual language-model architectures and learning
 
 ## Status
 
-The repository includes reusable BTLM and ARC-LM implementations, TinyBrain data pipelines, resumable trainers, evaluators, update audits, and tests. The migrated DeltaLM artifacts remain available below.
+The repository includes reusable BTLM, ARC-LM, and conventional transformer implementations, TinyBrain data pipelines, resumable trainers, evaluators, update audits, shared-model comparisons, and tests. The migrated DeltaLM artifacts remain available below.
 
 ## BTLM quickstart
 
@@ -15,6 +15,25 @@ python -m weird_lms.btlm_eval runs/btlm/tinybrain/final.pt --eval-batches 64 --d
 ```
 
 The default data source is the local `exnivo/tinybrain-base` Hugging Face cache; pass `--data` for another local JSONL. See [`runs/btlm/README.md`](runs/btlm/README.md) for the stable hyperparameters, GPU-unload helper usage, resume rules, and measured limitations.
+
+## Transformer baseline
+
+A conventional decoder-only transformer baseline is trained with the same
+TinyBrain byte vocabulary, ARC record split, and packed stream as the canonical
+ARC-LM run:
+
+```bash
+PYTHONPATH=src python -m weird_lms.transformer_train \
+  --output-dir runs/transformer/tinybrain --steps 50000 \
+  --batch-size 8 --seq-len 256 --device cuda
+```
+
+The preserved 50,000-step run processed 102M target tokens. On a shared
+254-record held-out evaluation, its NLL was **1.432798**, versus **1.678182**
+for canonical ARC-LM and **2.360815** for BTLM. See
+[`runs/transformer/docs/FINDINGS.md`](runs/transformer/docs/FINDINGS.md) for the
+comparison protocol, the ARC-LM fine-tune candidate, reproduction commands, and
+limitations.
 
 ## ARC-LM update audit
 
@@ -33,12 +52,13 @@ reference definition and measured findings.
 
 ## Layout
 
+- `runs/transformer/` — the conventional transformer baseline, shared held-out comparison, reproduction guide, and findings.
 - `runs/btlm/` — reusable BTLM design notes, stable TinyBrain run, and aggressive regularization ablation.
 - `runs/arc-lm/` — ARC-LM TinyBrain runs, the canonical and candidate checkpoints, update-fidelity probes, and design/training/audit documentation.
 - `runs/deltalm/` — the migrated DeltaLM TinyBrain small and proper experiments, plus the original design and findings documentation.
 - `runs/` also holds run-specific scripts and configs alongside their artifacts.
 - `data/` — shared large datasets and caches.
-- `src/weird_lms/` — reusable BTLM model, TinyBrain data pipeline, trainer, and evaluator.
+- `src/weird_lms/` — reusable BTLM and transformer models, TinyBrain data pipelines, resumable trainers, evaluators, and shared comparison utility.
 - `src/arc_lm/` — ARC-LM model, no-backprop contrastive updates, offline data pipeline, trainer, autograd update audit, and fixed-split evaluator.
 - `tests/` — tests.
 
@@ -52,7 +72,7 @@ Migrated:
 - DeltaLM `runs/tinybrain_small/`, including its GPU run and CPU benchmark.
 - DeltaLM `runs/tinybrain_proper/`, including both the stabilized and diverged runs and their prepared data.
 
-Excluded: DeltaLM `runs/base_tinybrain/`, including `long_24k`, is the conventional transformer training that was not part of the unusual-model project. It remains untouched in the DeltaLM checkout.
+The historical DeltaLM `runs/base_tinybrain/` checkout, including `long_24k`, was not migrated. The new self-contained transformer baseline in this repository is under `runs/transformer/`; it does not depend on that missing checkout.
 
 ## Source-path compatibility
 
