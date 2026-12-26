@@ -2,7 +2,7 @@
 
 Every actual run directory has a short `SUMMARY.md`. DeltaLM experiment directories also have an overview summary because each contains two related runs.
 
-Metrics below are reproduced as logged; evaluation batches differ, so these values should not be used to rank runs across architectures. The transformer run includes a separate shared held-out comparison; see [the findings](transformer/docs/FINDINGS.md).
+Metrics below are reproduced as logged; evaluation batches differ, so values from different protocols should not be ranked directly. The transformer and Ratchet runs include separate shared held-out comparisons; see [the transformer findings](transformer/docs/FINDINGS.md) and [the Ratchet findings](ratchet/docs/FINDINGS.md).
 
 ## Transformer baseline
 
@@ -11,6 +11,17 @@ Metrics below are reproduced as logged; evaluation batches differ, so these valu
 | [`tinybrain`](transformer/tinybrain/) | 50,000 | **1.432798** |
 
 The same evaluation gives ARC-LM canonical **1.678182**, ARC-LM update-fidelity candidate **1.673585**, and BTLM **2.360815**. The transformer and canonical ARC-LM runs both processed 102M target tokens and have nearly matched parameter counts. See [the comparison protocol](transformer/docs/FINDINGS.md).
+
+## Ratchet-LM
+
+| Run | Logged steps | Key validation result |
+|---|---:|---:|
+| [`tinybrain`](ratchet/tinybrain/) | 50,000 | Fixed 16-batch NLL **1.332787**; shared 256-batch ARC holdout **1.306702** |
+
+The Ratchet run uses exact gated RLS/Cholesky cores in a hybrid transformer
+trunk. On the same 256-batch/261,120-target stream, the transformer baseline
+scored **1.411875** NLL. See [`ratchet/docs/FINDINGS.md`](ratchet/docs/FINDINGS.md)
+for the protocol, screening ablations, core audit, and limitations.
 
 ## BTLM
 

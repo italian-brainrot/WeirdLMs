@@ -4,7 +4,7 @@ A project for experiments with unusual language-model architectures and learning
 
 ## Status
 
-The repository includes reusable BTLM, ARC-LM, and conventional transformer implementations, TinyBrain data pipelines, resumable trainers, evaluators, update audits, shared-model comparisons, and tests. The migrated DeltaLM artifacts remain available below.
+The repository includes reusable BTLM, ARC-LM, Ratchet-LM, and conventional transformer implementations, TinyBrain data pipelines, resumable trainers, evaluators, update audits, shared-model comparisons, and tests. The migrated DeltaLM artifacts remain available below.
 
 ## BTLM quickstart
 
@@ -35,6 +35,26 @@ for canonical ARC-LM and **2.360815** for BTLM. See
 comparison protocol, the ARC-LM fine-tune candidate, reproduction commands, and
 limitations.
 
+## Ratchet-LM quickstart
+
+Ratchet-LM implements exact gated Bayesian-linear-regression cores with a
+chunked Cholesky kernel and a hybrid transformer trunk. Its 50,000-step
+TinyBrain run processed 102M target tokens and scored **1.306702 NLL** on the
+shared 256-batch ARC holdout, versus **1.411875** for the transformer on the
+same stream.
+
+```bash
+PYTHONPATH=src python -m weird_lms.ratchet_train \
+  --output-dir runs/ratchet/tinybrain --steps 50000 \
+  --batch-size 8 --seq-len 256 --d-model 192 --n-layers 4 \
+  --n-heads 4 --d-ff 768 --d-head 48 --d-value 48 \
+  --chunk-size 64 --n-banks 1 --bank-rho-min .95 --attn-every 2 \
+  --device cuda
+```
+
+See [`runs/ratchet/README.md`](runs/ratchet/README.md) for the full command,
+core audit, resume rules, evaluation utility, and implementation scope.
+
 ## ARC-LM update audit
 
 After `python -m pip install -e .` (or with `PYTHONPATH=src`), compare the local
@@ -53,12 +73,13 @@ reference definition and measured findings.
 ## Layout
 
 - `runs/transformer/` — the conventional transformer baseline, shared held-out comparison, reproduction guide, and findings.
+- `runs/ratchet/` — the exact-core Ratchet-LM implementation notes, TinyBrain run, numerical audit, screening results, and shared evaluation.
 - `runs/btlm/` — reusable BTLM design notes, stable TinyBrain run, and aggressive regularization ablation.
 - `runs/arc-lm/` — ARC-LM TinyBrain runs, the canonical and candidate checkpoints, update-fidelity probes, and design/training/audit documentation.
 - `runs/deltalm/` — the migrated DeltaLM TinyBrain small and proper experiments, plus the original design and findings documentation.
 - `runs/` also holds run-specific scripts and configs alongside their artifacts.
 - `data/` — shared large datasets and caches.
-- `src/weird_lms/` — reusable BTLM and transformer models, TinyBrain data pipelines, resumable trainers, evaluators, and shared comparison utility.
+- `src/weird_lms/` — reusable BTLM, transformer, and Ratchet-LM models, TinyBrain data pipelines, resumable trainers, evaluators, core audit, and shared comparison utilities.
 - `src/arc_lm/` — ARC-LM model, no-backprop contrastive updates, offline data pipeline, trainer, autograd update audit, and fixed-split evaluator.
 - `tests/` — tests.
 

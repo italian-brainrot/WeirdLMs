@@ -38,6 +38,47 @@ from .transformer import (
 )
 
 
+RATCHET_CONFIG_FIELDS = (
+    "d_head", "d_value", "chunk_size", "n_banks", "bank_rho_min",
+    "lam", "jitter", "attn_every", "tie_embeddings", "use_uncertainty_gate",
+    "rope_theta", "resid_scale",
+)
+
+
+def _model_api(model_kind: str):
+    """Return the config, model, and checkpoint writer for an architecture."""
+    if model_kind == "transformer":
+        return TransformerConfig, TransformerLM, save_model_checkpoint
+    if model_kind == "ratchet":
+        from .ratchet import (
+            RatchetConfig,
+            RatchetLM,
+            save_model_checkpoint as save_ratchet_checkpoint,
+        )
+        return RatchetConfig, RatchetLM, save_ratchet_checkpoint
+    raise ValueError(f"unknown model kind: {model_kind}")
+
+
+def _new_config(args: argparse.Namespace, tokenizer, config_cls, model_kind: str):
+    kwargs = {
+        "vocab_size": tokenizer.vocab_size,
+        "d_model": args.d_model if args.d_model is not None else 192,
+        "n_layers": args.n_layers if args.n_layers is not None else 4,
+        "n_heads": args.n_heads if args.n_heads is not None else 4,
+        "d_ff": args.d_ff if args.d_ff is not None else 768,
+        "max_seq_len": args.seq_len,
+        "dropout": args.dropout if args.dropout is not None else 0.0,
+    }
+    if model_kind == "ratchet":
+        for name in RATCHET_CONFIG_FIELDS:
+            value = getattr(args, name, None)
+            if value is not None:
+                if name == "bank_rho_min":
+                    value = tuple(value)
+                kwargs[name] = value
+    return config_cls(**kwargs)
+
+
 def _append_jsonl(path: Path, row: dict) -> None:
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, sort_keys=True) + "\n")
@@ -204,8 +245,9 @@ def _validate_args(args: argparse.Namespace) -> None:
         raise ValueError("invalid warmup, weight decay, or gradient clipping setting")
 
 
-def train(args: argparse.Namespace) -> dict:
+def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
     _validate_args(args)
+    config_cls, model_cls, save_model = _model_api(model_kind)
     data_path, dataset_id, revision = resolve_dataset(args.data)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -229,24 +271,30 @@ def train(args: argparse.Namespace) -> dict:
                     "resume data configuration differs from the checkpoint; use the same "
                     "dataset, batch size, sequence length, seed, shuffle, and split settings"
                 )
-            cfg = TransformerConfig(**resume_payload["model_config"])
+            cfg = config_cls(**resume_payload["model_config"])
             for name in ("d_model", "n_layers", "n_heads", "d_ff", "dropout"):
                 requested = getattr(args, name)
                 if requested is not None and requested != getattr(cfg, name):
                     raise ValueError(f"resume {name} differs from the checkpoint")
                 setattr(args, name, getattr(cfg, name))
+            if model_kind == "ratchet":
+                for name in RATCHET_CONFIG_FIELDS:
+                    requested = getattr(args, name, None)
+                    current = getattr(cfg, name)
+                    if name == "bank_rho_min":
+                        current = tuple(current)
+                        if requested is not None:
+                            requested = tuple(requested)
+                    if requested is not None and requested != current:
+                        raise ValueError(f"resume {name} differs from the checkpoint")
+                    setattr(args, name, current)
         else:
-            cfg = TransformerConfig(
-                vocab_size=tokenizer.vocab_size,
-                d_model=args.d_model if args.d_model is not None else 192,
-                n_layers=args.n_layers if args.n_layers is not None else 4,
-                n_heads=args.n_heads if args.n_heads is not None else 4,
-                d_ff=args.d_ff if args.d_ff is not None else 768,
-                max_seq_len=args.seq_len,
-                dropout=args.dropout if args.dropout is not None else 0.0,
-            )
+            cfg = _new_config(args, tokenizer, config_cls, model_kind)
             for name in ("d_model", "n_layers", "n_heads", "d_ff", "dropout"):
                 setattr(args, name, getattr(cfg, name))
+            if model_kind == "ratchet":
+                for name in RATCHET_CONFIG_FIELDS:
+                    setattr(args, name, getattr(cfg, name))
 
         if args.device is None:
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -259,9 +307,9 @@ def train(args: argparse.Namespace) -> dict:
         if device.type == "cuda":
             torch.cuda.manual_seed_all(args.seed)
         if resume_payload is None:
-            model = TransformerLM(cfg).to(device)
+            model = model_cls(cfg).to(device)
         else:
-            model = TransformerLM(cfg)
+            model = model_cls(cfg)
             model.load_state_dict(resume_payload["model_state"])
             model.to(device)
             if resume_payload.get("torch_rng_state") is not None:
@@ -338,7 +386,7 @@ def train(args: argparse.Namespace) -> dict:
         )
 
         def save_checkpoint(path: Path, step: int, last_eval: dict) -> None:
-            save_model_checkpoint(
+            save_model(
                 path,
                 model,
                 step=int(step),
@@ -371,6 +419,7 @@ def train(args: argparse.Namespace) -> dict:
             save_checkpoint(best_path, start_step, initial_validation)
 
         config_row = {
+            "architecture": model_kind,
             "args": vars(args).copy(),
             "model": asdict(model.cfg),
             "parameters": model.parameter_count(),
@@ -462,6 +511,7 @@ def train(args: argparse.Namespace) -> dict:
             "status": "complete",
             "dataset": config_row["data"],
             "model": {
+                "architecture": model_kind,
                 "config": asdict(model.cfg),
                 "parameters": model.parameter_count(),
             },

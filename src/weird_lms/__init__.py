@@ -2,6 +2,7 @@
 
 from .btlm import BTLM, BTLMConfig
 from .transformer import TransformerConfig, TransformerLM
+from .ratchet import RatchetConfig, RatchetLM
 
 __version__ = "0.1.0"
 
@@ -10,5 +11,7 @@ __all__ = [
     "BTLMConfig",
     "TransformerConfig",
     "TransformerLM",
+    "RatchetConfig",
+    "RatchetLM",
     "__version__",
 ]

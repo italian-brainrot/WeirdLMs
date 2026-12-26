@@ -1,0 +1,74 @@
+"""Train Ratchet-LM on the cached TinyBrain byte stream.
+
+This is a thin architecture-specific front end for the same resumable trainer
+used by the transformer baseline.  The data split, packed batches, evaluation,
+learning-rate schedule, and checkpoint contents are therefore directly
+comparable.  Example::
+
+    PYTHONPATH=src python -m weird_lms.ratchet_train \
+      --output-dir runs/ratchet/tinybrain --steps 50000 \
+      --batch-size 8 --seq-len 256 --device cuda
+
+``--steps`` is the total target step when resuming.
+"""
+from __future__ import annotations
+
+import argparse
+
+from .transformer_train import (
+    build_parser as _build_transformer_parser,
+    evaluate,
+    generate,
+    train as _train_shared,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = _build_transformer_parser()
+    parser.description = __doc__
+    parser.set_defaults(output_dir="runs/ratchet/tinybrain")
+    group = parser.add_argument_group("Ratchet-LM architecture")
+    group.add_argument("--d-head", type=int, default=None)
+    group.add_argument("--d-value", type=int, default=None)
+    group.add_argument("--chunk-size", type=int, default=None)
+    group.add_argument("--n-banks", type=int, default=None)
+    group.add_argument(
+        "--bank-rho-min", type=float, nargs="+", default=None,
+        help="positive per-bank decay floors, e.g. --bank-rho-min .95 .90",
+    )
+    group.add_argument("--lam", type=float, default=None, help="core prior precision")
+    group.add_argument("--jitter", type=float, default=None, help="Cholesky jitter")
+    group.add_argument(
+        "--attn-every", type=int, default=None,
+        help="insert causal attention every N layers; 0 disables attention",
+    )
+    group.add_argument(
+        "--tie-embeddings", dest="tie_embeddings",
+        action=argparse.BooleanOptionalAction, default=None,
+    )
+    group.add_argument(
+        "--uncertainty-gate", dest="use_uncertainty_gate",
+        action=argparse.BooleanOptionalAction, default=None,
+    )
+    group.add_argument("--rope-theta", type=float, default=None)
+    group.add_argument(
+        "--resid-scale", action=argparse.BooleanOptionalAction, default=None,
+    )
+    return parser
+
+
+def train(args: argparse.Namespace) -> dict:
+    return _train_shared(args, model_kind="ratchet")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    train(args)
+    return 0
+
+
+__all__ = ["build_parser", "evaluate", "generate", "train", "main"]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
