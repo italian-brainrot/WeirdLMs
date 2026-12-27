@@ -1,0 +1,317 @@
+{
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+    "capability": [
+      12,
+      0
+    ],
+    "torch": "2.16.0+cu132"
+  },
+  "method": "median of repeated forward/backward/optimizer steps; random fixed batch; no data/eval",
+  "results": [
+    {
+      "config": {
+        "kind": "ratchet",
+        "seq_len": 256,
+        "batch_size": 8,
+        "chunk_size": 64,
+        "compile_model": true
+      },
+      "repeats": [
+        {
+          "kind": "ratchet",
+          "seq_len": 256,
+          "input_len": 255,
+          "batch_size": 8,
+          "chunk_size": 64,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 9.880076387998997,
+          "seconds_median": 0.01005820600039442,
+          "seconds_mean": 0.010306979800225236,
+          "steps_per_second": 99.42130832881989,
+          "target_tokens_per_second": 202819.46899079258,
+          "peak_memory_mib": 240.3125,
+          "loss": 3.7270992000897727,
+          "timed_seconds": [
+            0.010089907002111431,
+            0.010025142997619696,
+            0.009921621000103187,
+            0.010008345001551788,
+            0.011033126000256743,
+            0.010425717999169137,
+            0.01002650499867741,
+            0.009969667000405025,
+            0.010953910001262557,
+            0.01061585600109538
+          ]
+        },
+        {
+          "kind": "ratchet",
+          "seq_len": 256,
+          "input_len": 255,
+          "batch_size": 8,
+          "chunk_size": 64,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 0.03407489199889824,
+          "seconds_median": 0.010128200499821105,
+          "seconds_mean": 0.010297898800490656,
+          "steps_per_second": 98.73422233472402,
+          "target_tokens_per_second": 201417.81356283702,
+          "peak_memory_mib": 240.3125,
+          "loss": 3.7270992596944175,
+          "timed_seconds": [
+            0.011141127000882989,
+            0.01053875099751167,
+            0.009961560001102043,
+            0.01010076600141474,
+            0.010086483998748008,
+            0.010071048000099836,
+            0.01015563499822747,
+            0.010411929000838427,
+            0.009975947003113106,
+            0.01053574100296828
+          ]
+        }
+      ],
+      "seconds_median": 0.010093203250107763,
+      "target_tokens_per_second": 202118.6412768148,
+      "peak_memory_mib": 240.3125
+    },
+    {
+      "config": {
+        "kind": "ratchet",
+        "seq_len": 512,
+        "batch_size": 8,
+        "chunk_size": 64,
+        "compile_model": true
+      },
+      "repeats": [
+        {
+          "kind": "ratchet",
+          "seq_len": 512,
+          "input_len": 511,
+          "batch_size": 8,
+          "chunk_size": 64,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 12.227764261999255,
+          "seconds_median": 0.018697790497753886,
+          "seconds_mean": 0.018739119999372632,
+          "steps_per_second": 53.482255035434655,
+          "target_tokens_per_second": 218635.45858485688,
+          "peak_memory_mib": 417.359375,
+          "loss": 4.130954265594482,
+          "timed_seconds": [
+            0.018780670001433464,
+            0.01859344200056512,
+            0.01875793199724285,
+            0.018992807999893557,
+            0.018596038997202413,
+            0.018637648998264922,
+            0.018620550999912666,
+            0.018575240999780362,
+            0.01886621699668467,
+            0.018970651002746308
+          ]
+        },
+        {
+          "kind": "ratchet",
+          "seq_len": 512,
+          "input_len": 511,
+          "batch_size": 8,
+          "chunk_size": 64,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 0.06144312000105856,
+          "seconds_median": 0.018477975499990862,
+          "seconds_mean": 0.01851403790024051,
+          "steps_per_second": 54.11848283923174,
+          "target_tokens_per_second": 221236.35784677934,
+          "peak_memory_mib": 417.359375,
+          "loss": 4.130954285462697,
+          "timed_seconds": [
+            0.018622235002112575,
+            0.018428387000312796,
+            0.01851860500028124,
+            0.018399438999040285,
+            0.018505880998418434,
+            0.01873919600257068,
+            0.01845007000156329,
+            0.01842605999991065,
+            0.01842645599754178,
+            0.01862405000065337
+          ]
+        }
+      ],
+      "seconds_median": 0.018587882998872374,
+      "target_tokens_per_second": 219935.9082158181,
+      "peak_memory_mib": 417.359375
+    },
+    {
+      "config": {
+        "kind": "ratchet",
+        "seq_len": 1024,
+        "batch_size": 8,
+        "chunk_size": 128,
+        "compile_model": true
+      },
+      "repeats": [
+        {
+          "kind": "ratchet",
+          "seq_len": 1024,
+          "input_len": 1023,
+          "batch_size": 8,
+          "chunk_size": 128,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 12.411149297997326,
+          "seconds_median": 0.03535206749984354,
+          "seconds_mean": 0.0357530469991616,
+          "steps_per_second": 28.28688873725492,
+          "target_tokens_per_second": 231499.89742569427,
+          "peak_memory_mib": 801.93603515625,
+          "loss": 4.496020515759786,
+          "timed_seconds": [
+            0.035051621998718474,
+            0.03515966999839293,
+            0.035750143997574924,
+            0.03522343499935232,
+            0.035258296000392875,
+            0.03544583899929421,
+            0.035123936999298166,
+            0.03672400700088474,
+            0.03711964600006468,
+            0.03667387399764266
+          ]
+        },
+        {
+          "kind": "ratchet",
+          "seq_len": 1024,
+          "input_len": 1023,
+          "batch_size": 8,
+          "chunk_size": 128,
+          "attn_every": 2,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2461256,
+          "warmup_sec": 0.10929017699891119,
+          "seconds_median": 0.035321690500495606,
+          "seconds_mean": 0.035471462199711826,
+          "steps_per_second": 28.311215738271894,
+          "target_tokens_per_second": 231698.98960201716,
+          "peak_memory_mib": 801.93603515625,
+          "loss": 4.4960205753644304,
+          "timed_seconds": [
+            0.03532583600099315,
+            0.03531754499999806,
+            0.035515281997504644,
+            0.035301386000355706,
+            0.03561712300142972,
+            0.03612811899802182,
+            0.035311481999087846,
+            0.035627113000373356,
+            0.035264354999526404,
+            0.035306380999827525
+          ]
+        }
+      ],
+      "seconds_median": 0.035336879000169574,
+      "target_tokens_per_second": 231599.44351385572,
+      "peak_memory_mib": 801.93603515625
+    },
+    {
+      "config": {
+        "kind": "transformer",
+        "seq_len": 1024,
+        "batch_size": 8,
+        "chunk_size": 64,
+        "compile_model": true
+      },
+      "repeats": [
+        {
+          "kind": "transformer",
+          "seq_len": 1024,
+          "input_len": 1023,
+          "batch_size": 8,
+          "chunk_size": null,
+          "attn_every": null,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2075136,
+          "warmup_sec": 3.3483465509998496,
+          "seconds_median": 0.01947070049936883,
+          "seconds_mean": 0.019473376600217307,
+          "steps_per_second": 51.35922048785129,
+          "target_tokens_per_second": 420323.86047257495,
+          "peak_memory_mib": 479.84326171875,
+          "loss": 5.059539278348287,
+          "timed_seconds": [
+            0.01948032200016314,
+            0.01955603700116626,
+            0.01948029699997278,
+            0.01959495100163622,
+            0.019415266997384606,
+            0.019405508999625454,
+            0.019556899002054706,
+            0.019461103998764884,
+            0.01939241500076605,
+            0.01939096500063897
+          ]
+        },
+        {
+          "kind": "transformer",
+          "seq_len": 1024,
+          "input_len": 1023,
+          "batch_size": 8,
+          "chunk_size": null,
+          "attn_every": null,
+          "optimizer": "adamw",
+          "amp_bf16": false,
+          "compile": true,
+          "parameters": 2075136,
+          "warmup_sec": 0.05784964799750014,
+          "seconds_median": 0.01947668850152695,
+          "seconds_mean": 0.019500040899947634,
+          "steps_per_second": 51.34343037429598,
+          "target_tokens_per_second": 420194.63418323826,
+          "peak_memory_mib": 479.86083984375,
+          "loss": 5.059539278348287,
+          "timed_seconds": [
+            0.01935704000061378,
+            0.01934394400086603,
+            0.019584195000788895,
+            0.01974319099826971,
+            0.019643700998130953,
+            0.019676330000947928,
+            0.01950987900272594,
+            0.019443498000327963,
+            0.01928535199840553,
+            0.01941327899839962
+          ]
+        }
+      ],
+      "seconds_median": 0.01947369450044789,
+      "target_tokens_per_second": 420259.2473279066,
+      "peak_memory_mib": 479.86083984375
+    }
+  ]
+}

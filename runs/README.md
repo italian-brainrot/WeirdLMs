@@ -4,6 +4,16 @@ Every actual run directory has a short `SUMMARY.md`. DeltaLM experiment director
 
 Metrics below are reproduced as logged; evaluation batches differ, so values from different protocols should not be ranked directly. The transformer and Ratchet runs include separate shared held-out comparisons; see [the transformer findings](transformer/docs/FINDINGS.md) and [the Ratchet findings](ratchet/docs/FINDINGS.md).
 
+## Long-context and throughput screen
+
+[`context-throughput`](context-throughput/) extends the preserved checkpoints to
+512/1024/2048 tokens and measures matched fine-tuning quality and training
+throughput.  Ratchet-Muon remained ahead in this small probe, but the
+transformer was substantially faster; BF16, chunk size, and compilation were
+also screened.  See its [summary](context-throughput/SUMMARY.md) and
+[protocol](context-throughput/README.md) before using the numbers for model
+selection.
+
 ## Transformer baseline
 
 | Run | Logged steps | Shared 254-record validation NLL |

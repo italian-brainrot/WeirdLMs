@@ -1,0 +1,83 @@
+{
+  "core": {
+    "32": {
+      "finite": true,
+      "max_abs_vs_32": 0.0,
+      "rms_vs_32": 0.0,
+      "state_finite": true
+    },
+    "64": {
+      "finite": true,
+      "max_abs_vs_32": 2.327561378479004e-05,
+      "rms_vs_32": 2.6432194317749236e-06,
+      "state_finite": true
+    },
+    "128": {
+      "finite": true,
+      "max_abs_vs_32": 0.00047256797552108765,
+      "rms_vs_32": 1.5342315236921422e-05,
+      "state_finite": true
+    },
+    "179": {
+      "finite": true,
+      "max_abs_vs_32": 0.004525676369667053,
+      "rms_vs_32": 0.00013757345732301474,
+      "state_finite": true
+    },
+    "256": {
+      "finite": true,
+      "max_abs_vs_32": 0.4055273234844208,
+      "rms_vs_32": 0.009890570305287838,
+      "state_finite": true
+    },
+    "512": {
+      "error": "_LinAlgError('linalg.cholesky: (Batch element 0): The factorization could not be completed because the input is not positive-definite (the leading minor of order 326 is not positive-definite).')"
+    },
+    "1024": {
+      "error": "_LinAlgError('linalg.cholesky: (Batch element 0): The factorization could not be completed because the input is not positive-definite (the leading minor of order 332 is not positive-definite).')"
+    }
+  },
+  "model": {
+    "nll_by_chunk": {
+      "32": {
+        "effective_chunk": 32,
+        "nll": 2.677213191986084,
+        "max_abs_logits_vs_32": 0.0,
+        "mean_abs_logits_vs_32": 0.0,
+        "finite": true
+      },
+      "64": {
+        "effective_chunk": 64,
+        "nll": 2.6772186756134033,
+        "max_abs_logits_vs_32": 0.009806394577026367,
+        "mean_abs_logits_vs_32": 0.00045553824747912586,
+        "finite": true
+      },
+      "128": {
+        "effective_chunk": 128,
+        "nll": 2.6771583557128906,
+        "max_abs_logits_vs_32": 0.18152236938476562,
+        "mean_abs_logits_vs_32": 0.004093599040061235,
+        "finite": true
+      },
+      "179": {
+        "effective_chunk": 179,
+        "nll": 2.676893949508667,
+        "max_abs_logits_vs_32": 0.5263749957084656,
+        "mean_abs_logits_vs_32": 0.011635437607765198,
+        "finite": true
+      },
+      "256": {
+        "effective_chunk": 179,
+        "nll": 2.676893949508667,
+        "max_abs_logits_vs_32": 0.5263749957084656,
+        "mean_abs_logits_vs_32": 0.011635437607765198,
+        "finite": true
+      }
+    },
+    "input_shape": [
+      2,
+      1024
+    ]
+  }
+}

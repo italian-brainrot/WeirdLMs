@@ -63,6 +63,17 @@ are documented in the Ratchet guide.  See
 [`runs/ratchet/README.md`](runs/ratchet/README.md) for the commands, numerical
 audits, resume rules, evaluation utility, and implementation scope.
 
+## Long-context and throughput screen
+
+[`runs/context-throughput/`](runs/context-throughput/) tests the preserved
+checkpoints at 512/1024/2048 tokens, measures training throughput, and screens
+BF16, chunk-size, and compilation optimizations.  Ratchet-Muon remained ahead
+in the small extension/fine-tune probe, while the transformer was substantially
+faster.  The run recommends a target-context transformer for the main SFT+RL
+line and retains Ratchet-Muon as an SFT-only quality branch; see its
+[summary](runs/context-throughput/SUMMARY.md) and
+[protocol](runs/context-throughput/README.md) for limitations.
+
 ## ARC-LM update audit
 
 After `python -m pip install -e .` (or with `PYTHONPATH=src`), compare the local
