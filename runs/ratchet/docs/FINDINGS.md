@@ -208,6 +208,129 @@ All screened settings and metrics are in
 The selected run is a two-regime mixture; R=1 is included as an ablation, not
 as a claim that BOCPD helps merely because of extra compute.
 
+## Full Böhning output posterior and TinyBrain run
+
+`src/weird_lms/bohning.py` implements the centered multinomial Böhning bound
+`diag(p) - pp^T <= (1/2) (I - 11^T/V)`.  For logits `z = W x`, the identifiable
+contrast directions have covariance `C ⊗ A^-1`, where
+`C = I - 11^T/V` and `A` is a **full shared `d × d` feature precision**.  The
+implementation stores scaled natural parameters `P = A / curvature` and
+`b = B / curvature`, projects out the unidentifiable class-mean direction, and
+provides literal token, causal chunked, prediction, and batch/sequential update
+APIs.  It is not a diagonal or low-rank output-head approximation.
+
+There are two model modes:
+
+- **Persistent global posterior** (`bohning_carry_state=True`): the incoming
+  posterior predicts the whole training batch, then the observed targets update
+  the carried `bohning_P`/`bohning_b` buffers.  Evaluation and generation do not
+  update.  The default whole-batch update computes pseudo-targets at the incoming
+  posterior and accumulates sufficient statistics; it is a linearized batch
+  update, not an exact token-level recurrence.  `--bohning-update-chunk-size`
+  recomputes them in slower sequential chunks.  Persistent decay is applied once
+  per training batch.
+- **Per-sequence reset** (`bohning_carry_state=False`): a fresh posterior is used
+  for each sequence and the causal fixed-point Cholesky kernel supplies causal
+  predictions.  Chunk size 1 is the exact streaming recurrence; larger chunks
+  are approximations.  These reset ablations did not learn a useful global output
+  mapping and are not the selected model.
+
+The early `tinybrain-bohning/screens/` artifacts predate the carry-state field
+and are per-sequence reset runs; reproduce them with `--no-bohning-carry-state`.
+The `global-screens/decay995` artifact is a discarded early per-observation-decay
+divergence (it stopped at step 600), not a valid completed screen.  The selected
+persistent mode applies decay once per batch, which fixed that instability.
+
+### Screening results
+
+The screens used the same architecture and data split.  The 1k screens used a
+200-step warmup; the 5k screens used a 500-step warmup.  They guided the final
+configuration but are not directly comparable to the 50k curve.  All runs below
+used no BOCPD.  Machine-readable settings and metrics for all 31 records are in
+[`tinybrain-bohning/screen_results.json`](../tinybrain-bohning/screen_results.json).
+
+| Screen | Fixed-val NLL |
+|---|---:|
+| Per-sequence reset, chunk 64, 3 passes (best reset ablation) | 4.178043 |
+| Persistent whole batch, default, 1k | 2.044212 |
+| Persistent whole batch, prior 0.1, 1k | 2.041965 |
+| Persistent whole batch, decay 0.995, 1k | 2.019424 |
+| Persistent whole batch, curvature 1, 1k | 2.177704 |
+| Persistent whole batch, default, 5k | 1.642281 |
+| Persistent whole batch, decay 0.995, 5k | 1.580536 |
+| Persistent sequential update 64, 1k | 1.979746 |
+| Persistent sequential update 16, 1k | 1.982958 |
+| Persistent sequential update 64, 5k | 1.584420 |
+| **Persistent whole batch, decay 0.995, AdamW LR 0.003, 5k** | **1.573749** |
+
+The higher auxiliary AdamW LR helped the 5k screen.  Sequential updates gave a
+small 1k improvement but did not beat the whole-batch update at 5k, so the full
+run kept the simpler/faster whole-batch path.  An uncertainty screen of the 5k
+persistent model found temperature 1.0 optimal and no meaningful improvement
+from variance scaling; no posterior-predictive correction was added.
+
+### Full 50k protocol and fixed-validation curve
+
+The full run used **2,461,256 parameters**, batch 8, sequence 256, and
+**50,000 steps / 102,000,000 target tokens** on the same TinyBrain blob and ARC
+split as the preserved runs.  It used persistent whole-batch Böhning updates,
+prior precision 1, curvature 0.5, decay 0.995 per training batch, Muon LR 0.005
+(minimum 0.0005), momentum 0.95, five NS steps, zero Muon weight decay, and
+auxiliary AdamW LR 0.003 (minimum 0.0003) with weight decay 0.1.  Warmup was
+2,000 steps, gradient clipping was 1.0, and **BOCPD was disabled**.  Training
+took **1,850.45 seconds** on the RTX 5070 Ti.
+
+| Step | Böhning NLL | Muon NLL | BOCPD NLL |
+|---:|---:|---:|---:|
+| 0 | 5.549076 | 5.570722 | 5.540944 |
+| 1,000 | 2.248556 | 2.150973 | 2.008839 |
+| 5,000 | 1.675423 | 1.646467 | 1.665128 |
+| 10,000 | 1.542109 | 1.510074 | 1.528470 |
+| 20,000 | 1.375808 | 1.377532 | 1.382062 |
+| 30,000 | 1.315303 | 1.310859 | 1.311174 |
+| 40,000 | 1.272572 | 1.270561 | 1.267699 |
+| 47,000 | **1.250180** | 1.247941 | 1.245994 |
+| 50,000 | 1.252561 | **1.247322** | **1.242349** |
+
+The best fixed-validation checkpoint was step 47,000, but the final step-50,000
+checkpoint was better on the larger shared holdout and is reported below.  The
+step-47,000 checkpoint scored 1.227285 on that holdout ([supplementary evaluation](../tinybrain-bohning/shared_evaluation_best.json)).
+
+### Shared held-out comparison
+
+The final checkpoints were evaluated on the same **256 ARC-held-out records,
+256 batches × 4 sequences × 255 targets = 261,120 targets**.  All evaluated
+parameters were finite.
+
+| Model | NLL | Bits/byte | Perplexity |
+|---|---:|---:|---:|
+| Ratchet + BOCPD, final 50k | **1.210308** | **1.746105** | **3.354517** |
+| Ratchet + Muon, final 50k | 1.221776 | 1.762650 | 3.393208 |
+| **Ratchet + Böhning, final 50k** | **1.225241** | **1.767649** | **3.404986** |
+| Ratchet + AdamW, final 50k | 1.306702 | 1.885173 | 3.693972 |
+| Transformer + AdamW, final 50k | 1.411875 | 2.036906 | 4.103644 |
+
+Böhning was **0.003465 nats/target worse than Muon** (worse in 152/256 paired
+batches) and **0.014933 worse than BOCPD** (worse in 205/256).  It was
+**0.081461 better than AdamW Ratchet** and **0.186634 better than the
+transformer** (better in 256/256 paired batches).  The comparison is therefore
+useful evidence that the full output posterior learns, but not evidence that it
+beats the preserved Muon or BOCPD models.  The auxiliary AdamW LR differs from
+the preserved Muon run (0.003 versus 0.001), selected by the 5k screens, so this
+is a tuned comparison rather than a controlled one-variable ablation.
+
+The final 64-byte generation sample for prompt `The mechanism is` was:
+
+```text
+ an individual substance between the body and a series of mechan
+```
+
+This is a byte-level sample, not evidence of reliable prose or downstream
+instruction-following quality.  See
+[`tinybrain-bohning/full-50k/SUMMARY.md`](../tinybrain-bohning/full-50k/SUMMARY.md)
+and [`tinybrain-bohning/shared_evaluation.json`](../tinybrain-bohning/shared_evaluation.json)
+for the artifacts.
+
 ## Short architecture screens
 
 These 1,000-step screens used the same data split and a 200-step warmup/cosine
@@ -240,8 +363,9 @@ streaming/continual-learning superiority, long-context associative recall,
 or scaling laws.  The BOCPD run uses chunk-level transitions (8 tokens), not
 the exact token-level recurrence; chunk size 1 is available for the latter at
 substantially higher cost.  The implementation still does not include the
-proposal's full Böhning output-head posterior, RL update, or cached full-model
-streaming inference.  Those remain separate experiments, not hidden assumptions
-behind the reported NLL.  Muon and chunked BOCPD are implemented and evaluated
-here, but their benefits should be confirmed with additional seeds and larger
-runs.
+proposal's RL-specific unified update or cached full-model streaming inference.
+Those remain separate experiments, not hidden assumptions behind the reported
+NLL.  The full Böhning output posterior is implemented and evaluated above; its
+whole-batch/chunked online approximations and one-seed results should be
+confirmed with additional seeds and larger runs.  Muon and chunked BOCPD are
+also implemented and evaluated here.

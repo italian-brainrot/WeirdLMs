@@ -215,6 +215,36 @@ def test_resume_rejects_optimizer_mismatch(tmp_path):
         ]))
 
 
+def test_bohning_trainer_smoke_and_resume(tmp_path):
+    data = tmp_path / "records.jsonl"
+    _write_records(data)
+    output = tmp_path / "bohning_run"
+    extra = [
+        "--bohning-output", "--bohning-chunk-size", "4",
+        "--bohning-passes", "2", "--bohning-detach-chunks",
+    ]
+    summary = train(_smoke_args(data, output, extra))
+    assert summary["status"] == "complete"
+    assert summary["model"]["config"]["bohning_output"] is True
+    assert summary["training"]["steps_completed"] == 1
+    resumed = train(_smoke_args(data, output, [
+        "--resume", str(output / "latest.pt"), "--steps", "2", *extra,
+    ]))
+    assert resumed["training"]["steps_completed"] == 2
+    model, payload = load_model_checkpoint(output / "final.pt")
+    assert payload["model_config"]["bohning_chunk_size"] == 4
+    assert not model.head.weight.requires_grad
+
+    # The carried precision and natural mean are part of the training state.
+    # A resumed run must reproduce an uninterrupted run, not merely load the
+    # final weights and advance the step counter.
+    reference = tmp_path / "bohning_reference"
+    train(_smoke_args(data, reference, [*extra, "--steps", "2"]))
+    reference_model, _ = load_model_checkpoint(reference / "final.pt")
+    for name, value in model.state_dict().items():
+        torch.testing.assert_close(value, reference_model.state_dict()[name])
+
+
 def test_invalid_decay_floor_is_rejected():
     with pytest.raises(ValueError, match="decay floors"):
         small_config(bank_rho_min=(0.0,))

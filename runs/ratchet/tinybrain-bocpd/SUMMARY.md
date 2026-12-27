@@ -35,9 +35,11 @@ and pretrained it on the same TinyBrain stream as the preserved Ratchet runs.
 The improvement is not uniform over the training curve: BOCPD was slightly
 worse than Muon at several early/mid checkpoints and was better at 40k–50k.
 This is one seed and a chunked-BOCPD experiment, not evidence of streaming or
-long-context superiority.  The output head remains ordinary cross-entropy;
-the full vocabulary-sized Böhning posterior, RL update, and cached full-model
-streaming inference remain unimplemented.
+long-context superiority.  This BOCPD run uses the ordinary cross-entropy
+output head; the separate opt-in full Böhning posterior and its 50k run are
+documented in [`../tinybrain-bohning/SUMMARY.md`](../tinybrain-bohning/SUMMARY.md).
+The RL-specific unified update and cached full-model streaming inference remain
+unimplemented.
 
 Checkpoints are gitignored local artifacts.  See `../README.md`,
 `../docs/FINDINGS.md`, and `screen_results.json` for reproduction commands,

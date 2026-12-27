@@ -15,6 +15,9 @@ shared evaluation are in `ratchet_train.py` and `ratchet_eval.py`.
   predictive-likelihood posterior updates, hazard-driven growth/change
   transitions, and causal prior-weight mixing.  `bocpd_regimes=0` preserves
   the original single-core path; `bocpd_chunk_size=1` gives token-level BOCPD.
+- Optional full centered multinomial Böhning output posterior with a shared
+  full feature precision, natural-mean state, predictive variances, and
+  persistent or per-sequence-update modes.
 - A pre-norm RMSNorm/SwiGLU transformer trunk with RoPE and causal attention
   every `attn_every` layers (`0` gives a pure linear trunk).
 - Portable checkpoints and the same resumable TinyBrain data stream, split,
@@ -25,9 +28,9 @@ shared evaluation are in `ratchet_train.py` and `ratchet_eval.py`.
   output heads, norms, and biases.  The implementation is in
   `src/weird_lms/muon.py` and is selectable with `--optimizer muon`.
 
-The output head deliberately remains an ordinary cross-entropy head.  The
-proposal's full vocabulary-sized Böhning output posterior and RL-specific
-unified update are not claimed to be implemented.  `conjugate_core_step`
+The default output head remains an ordinary cross-entropy head.  The opt-in
+Böhning posterior is implemented in `src/weird_lms/bohning.py`; the RL-specific
+unified update is not claimed to be implemented.  `conjugate_core_step`
 provides a literal streaming core step; full-model generation still recomputes
 the context and does not yet have a KV/core cache.
 
@@ -80,6 +83,64 @@ PYTHONPATH=src python -m weird_lms.ratchet_train \
 On the shared GPU, prefix the command with `~/Projects/basalt-unload/basalt-gpu`
 as above.  Resume with the same BOCPD arguments and `--resume` checkpoint;
 architecture changes are rejected rather than silently applied to old state.
+
+## Böhning output posterior
+
+`bohning.py` implements the centered multinomial bound
+`diag(p) - pp^T <= (1/2) (I - 11^T/V)`.  The identifiable output-weight
+contrast directions therefore have a full shared `d × d` feature precision and
+a vocabulary natural-mean state; this is not a diagonal or low-rank head
+approximation.  The class-mean direction is projected out.  The module provides
+a literal token step, causal fixed-point Cholesky chunks, prediction, and
+batch/sequential sufficient-statistic updates.  Arithmetic is float32 (or
+float64 for float64 inputs).
+
+In Böhning mode `head.weight` is a fixed zero tensor and is not gradient-trained;
+persistent mode checkpoints `bohning_P` and `bohning_b` as buffers.  The
+persistent path predicts with the incoming posterior for the whole training
+batch, then applies the observed targets after those logits have been produced.
+Evaluation and generation never update on holdout data.  Persistent decay is
+applied once per training batch.  The default whole-batch update evaluates
+pseudo-targets at the incoming posterior and is a linearized batch update, not
+an exact token-level recurrence.  `--bohning-update-chunk-size N` instead
+recomputes pseudo-targets in sequential chunks.  Per-sequence mode
+(`--no-bohning-carry-state`) resets the posterior for each sequence and uses the
+causal chunk kernel; chunk size 1 is exact, while larger chunks are causal
+fixed-point approximations.
+
+The early `tinybrain-bohning/screens/` artifacts predate the carry-state config
+field and are per-sequence reset ablations; reproduce them with
+`--no-bohning-carry-state`.  The `global-screens/decay995` artifact is a
+discarded early per-observation-decay divergence, not a completed screen.
+Persistent mode is the useful global-learning variant.
+
+The preserved full run used persistent whole-batch updates and **did not enable BOCPD**.
+Its final fixed-validation NLL was **1.252561**, and its shared
+256-batch NLL was **1.225241**, versus **1.221776** for Muon and **1.210308**
+for BOCPD.  See [`tinybrain-bohning/SUMMARY.md`](tinybrain-bohning/SUMMARY.md)
+and [`docs/FINDINGS.md`](docs/FINDINGS.md) for the exact protocol and limitations.
+
+```bash
+DATA=/run/media/qq/Ext2TB/Storage/models/huggingface/hub/datasets--exnivo--tinybrain-base/blobs/ac3bd9855d350266e0f6df78034fc910695a7fcd1f357ee3d7bab459e9169cda
+PYTHONPATH=src python -m weird_lms.ratchet_train \
+  --data "$DATA" --output-dir runs/ratchet/tinybrain-bohning/full-50k \
+  --steps 50000 --batch-size 8 --seq-len 256 \
+  --d-model 192 --n-layers 4 --n-heads 4 --d-ff 768 \
+  --d-head 48 --d-value 48 --chunk-size 64 --n-banks 1 \
+  --bank-rho-min .95 --attn-every 2 --device cuda \
+  --optimizer muon --muon-lr .005 --muon-min-lr .0005 \
+  --muon-weight-decay 0 --muon-momentum .95 --muon-ns-steps 5 \
+  --lr .003 --min-lr .0003 --warmup-steps 2000 --weight-decay .1 \
+  --grad-clip 1 --eval-records 256 --eval-batches 16 --eval-batch-size 4 \
+  --eval-every 1000 --checkpoint-every 1000 --log-every 100 \
+  --generate-tokens 64 --bohning-output --bohning-carry-state \
+  --bohning-decay .995 --bohning-prior-precision 1 --bohning-curvature .5
+```
+
+On the shared GPU, prefix this command with
+`~/Projects/basalt-unload/basalt-gpu` and run it as one blocking call.  Resume
+with the same Böhning arguments and `--resume` checkpoint; the carried posterior
+buffers and optimizer/stream/RNG state are restored together.
 
 ## Muon optimizer
 
@@ -201,31 +262,35 @@ state.
 
 ```bash
 PYTHONPATH=src python -m weird_lms.ratchet_eval \
-  --ratchet-checkpoint runs/ratchet/tinybrain/final.pt \
+  --ratchet-checkpoint runs/ratchet/tinybrain-bohning/full-50k/final.pt \
   --ratchet-checkpoint runs/ratchet/tinybrain-muon/final.pt \
   --ratchet-checkpoint runs/ratchet/tinybrain-bocpd/final.pt \
+  --ratchet-checkpoint runs/ratchet/tinybrain/final.pt \
   --transformer-checkpoint runs/transformer/tinybrain/final.pt \
   --eval-records 256 --eval-batches 256 --eval-batch-size 4 \
   --seq-len 256 --device cuda \
-  --output runs/ratchet/tinybrain-bocpd/shared_evaluation.json
+  --output runs/ratchet/tinybrain-bohning/shared_evaluation.json
 ```
 
 Repeat `--ratchet-checkpoint` to evaluate any number of Ratchet runs on the
 same stream.  With one checkpoint the output key remains `ratchet`; with
 multiple checkpoints, keys are the checkpoint parent directory names.  The
 preserved comparison evaluates all four models on the same 256 ARC-held-out
-records and packed stream (261,120 next-token targets).  It is a direct
+records and packed stream (261,120 next-token targets).  The Böhning comparison
+adds its final checkpoint and evaluates all five models on that identical
+stream; see `tinybrain-bohning/shared_evaluation.json`.  It is a direct
 Ratchet/transformer comparison; it is not the older 254-record BTLM-filtered
 comparison set.
 
 ## Tests
 
 ```bash
-PYTHONPATH=src pytest -q tests/test_ratchet.py tests/test_bocpd.py
+PYTHONPATH=src pytest -q tests/test_ratchet.py tests/test_bocpd.py tests/test_bohning.py
 PYTHONPATH=src pytest -q
 ```
 
 See [findings](docs/FINDINGS.md) for the preserved training, optimizer screens,
 and comparison results.  Quick overviews are available for the
 [AdamW run](tinybrain/SUMMARY.md), [Muon run](tinybrain-muon/SUMMARY.md),
-and [BOCPD run](tinybrain-bocpd/SUMMARY.md).
+[BOCPD run](tinybrain-bocpd/SUMMARY.md), and
+[Böhning run](tinybrain-bohning/SUMMARY.md).

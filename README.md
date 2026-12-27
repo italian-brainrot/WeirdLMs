@@ -52,11 +52,14 @@ PYTHONPATH=src python -m weird_lms.ratchet_train \
   --device cuda
 ```
 
-A hybrid Muon/AdamW variant and an optional chunked BOCPD regime mixture are
-also implemented and were pretrained on the same TinyBrain stream.  Their final
-50,000-step checkpoints scored **1.221776 NLL** (Muon) and **1.210308 NLL**
-(BOCPD) on the shared 256-batch ARC holdout, versus **1.306702** for the AdamW
-Ratchet run and **1.411875** for the transformer.  See
+A hybrid Muon/AdamW variant, an optional chunked BOCPD regime mixture, and an
+opt-in full centered multinomial Böhning output posterior are also implemented
+and were pretrained on the same TinyBrain stream.  Their final 50,000-step
+checkpoints scored **1.221776 NLL** (Muon), **1.210308 NLL** (BOCPD), and
+**1.225241 NLL** (Böhning) on the shared 256-batch ARC holdout, versus
+**1.306702** for the AdamW Ratchet run and **1.411875** for the transformer.
+The Böhning run did not use BOCPD; its whole-batch update and other limitations
+are documented in the Ratchet guide.  See
 [`runs/ratchet/README.md`](runs/ratchet/README.md) for the commands, numerical
 audits, resume rules, evaluation utility, and implementation scope.
 

@@ -15,8 +15,8 @@ when the surrounding network runs under autocast.
 
 This module implements exact cores, residual timescale banks, uncertainty,
 optional chunked BOCPD run-length mixtures, and a hybrid attention trunk.
-The output head remains an ordinary cross-entropy head; a full
-vocabulary-sized Bayesian output-head posterior is still a separate proposal.
+An opt-in full Böhning multinomial output posterior is implemented in
+``bohning.py``; the default output head remains ordinary cross-entropy.
 Muon optimization is provided by ``muon.py`` and can be selected by the shared
 trainer without changing this model's forward pass.
 """
@@ -75,6 +75,25 @@ class RatchetConfig:
     bocpd_noise_var: float = 1.0  # observation variance in core-target units
     bocpd_detach_weights: bool = True
 
+    # Full Böhning multinomial output-head posterior.  Disabled by default so
+    # existing checkpoints and the ordinary cross-entropy path are unchanged.
+    # In the default persistent mode, the output posterior is carried across
+    # training batches and is not updated during evaluation.  The alternative
+    # resets it for each input sequence, like the memory cores.
+    bohning_output: bool = False
+    bohning_carry_state: bool = True
+    bohning_prior_precision: float = 1.0
+    # Böhning's multinomial bound has curvature 1/2.  Larger values give a
+    # more conservative (looser) quadratic bound; smaller values are invalid.
+    bohning_curvature: float = 0.5
+    # Per target in reset mode; once per training batch in persistent mode.
+    bohning_decay: float = 1.0
+    bohning_chunk_size: int | None = None  # None uses chunk_size
+    # Persistent mode can accumulate several smaller updates per training batch.
+    bohning_update_chunk_size: int | None = None
+    bohning_passes: int = 2  # causal fixed-point passes per output chunk
+    bohning_detach_chunks: bool = True  # truncate state gradients at chunks
+
     rope_theta: float = 10000.0
     resid_scale: bool = True
 
@@ -116,6 +135,20 @@ class RatchetConfig:
             raise ValueError("bocpd_hazard must be in [0, 1]")
         if self.bocpd_noise_var <= 0:
             raise ValueError("bocpd_noise_var must be positive")
+        if self.bohning_prior_precision <= 0:
+            raise ValueError("bohning_prior_precision must be positive")
+        if self.bohning_curvature < 0.5:
+            raise ValueError("bohning_curvature must be at least 0.5")
+        if not 0.0 < self.bohning_decay <= 1.0:
+            raise ValueError("bohning_decay must be in (0, 1]")
+        if self.bohning_chunk_size is not None and self.bohning_chunk_size < 1:
+            raise ValueError("bohning_chunk_size must be positive when set")
+        if self.bohning_update_chunk_size is not None and self.bohning_update_chunk_size < 1:
+            raise ValueError("bohning_update_chunk_size must be positive when set")
+        if self.bohning_passes < 1:
+            raise ValueError("bohning_passes must be positive")
+        if self.bohning_output and self.tie_embeddings:
+            raise ValueError("Böhning output posterior cannot tie the output head to embeddings")
 
 
 # ---------------------------------------------------------------------------
@@ -829,6 +862,22 @@ class RatchetLM(nn.Module):
         if cfg.tie_embeddings:
             self.head.weight = self.embed.weight
         self.apply(self._init_weights)
+        if cfg.bohning_output:
+            # A fresh Böhning run uses a zero prior mean.  The head tensor is
+            # kept as a fixed zero tensor for checkpoint/layout compatibility;
+            # it is not an additional gradient-trained output head.
+            self.head.weight.data.zero_()
+            self.head.weight.requires_grad_(False)
+            if cfg.bohning_carry_state:
+                scale = cfg.bohning_prior_precision / cfg.bohning_curvature
+                self.register_buffer(
+                    "bohning_P", scale * torch.eye(cfg.d_model), persistent=True
+                )
+                prior_mean = self.head.weight.detach().float().clone()
+                prior_mean = prior_mean - prior_mean.mean(dim=0, keepdim=True)
+                self.register_buffer(
+                    "bohning_b", scale * prior_mean.transpose(0, 1), persistent=True
+                )
         if cfg.resid_scale:
             scale = (2 * cfg.n_layers) ** -0.5
             for block in self.blocks:
@@ -844,7 +893,12 @@ class RatchetLM(nn.Module):
         elif isinstance(module, nn.Embedding):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
-    def forward(self, input_ids: torch.Tensor, return_aux: bool = False):
+    def forward(
+        self,
+        input_ids: torch.Tensor,
+        return_aux: bool = False,
+        target_ids: torch.Tensor | None = None,
+    ):
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape (batch, time)")
         time = input_ids.shape[1]
@@ -861,9 +915,119 @@ class RatchetLM(nn.Module):
                     aux_blocks.append(aux)
             else:
                 x = block(x, self.rope)
-        logits = self.head(self.norm(x))
+        hidden = self.norm(x)
+        aux: dict = {"blocks": aux_blocks}
+        if self.cfg.bohning_output and self.cfg.bohning_carry_state:
+            from .bohning import (
+                bohning_output_batch_update,
+                bohning_output_predict,
+                bohning_output_sequential_update,
+            )
+
+            B, T = input_ids.shape
+            if target_ids is None:
+                target_ids = torch.cat((input_ids[:, 1:], input_ids[:, :1]), dim=1)
+                target_mask = torch.cat(
+                    (torch.ones(B, time - 1, device=x.device),
+                     torch.zeros(B, 1, device=x.device)), dim=1
+                )
+            else:
+                if target_ids.shape != input_ids.shape:
+                    raise ValueError("target_ids must have the same shape as input_ids")
+                target_mask = None
+            if return_aux:
+                logits, output_variance = bohning_output_predict(
+                    hidden, self.bohning_P, self.bohning_b,
+                    curvature=self.cfg.bohning_curvature,
+                    jitter=self.cfg.jitter, return_var=True,
+                )
+                aux["output_posterior"] = {"variance": output_variance}
+            else:
+                logits = bohning_output_predict(
+                    hidden, self.bohning_P, self.bohning_b,
+                    curvature=self.cfg.bohning_curvature, jitter=self.cfg.jitter,
+                )
+            if self.training:
+                # Logits above use the incoming posterior.  Only now observe the
+                # batch and carry the updated sufficient statistics to the next
+                # training forward pass.  Evaluation never takes this branch.
+                with torch.no_grad():
+                    # Forgetting once per batch avoids applying a very small
+                    # decay thousands of times within one shuffled batch.  Both
+                    # natural parameters are scaled together, so the incoming
+                    # posterior mean is unchanged before the batch update.
+                    decay = self.cfg.bohning_decay
+                    update_args = {
+                        "target_mask": target_mask,
+                        "curvature": self.cfg.bohning_curvature,
+                        "jitter": self.cfg.jitter,
+                    }
+                    if self.cfg.bohning_update_chunk_size is None:
+                        new_P, new_b = bohning_output_batch_update(
+                            hidden.detach(), target_ids,
+                            self.bohning_P * decay, self.bohning_b * decay,
+                            rho=1.0, **update_args,
+                        )
+                    else:
+                        new_P, new_b = bohning_output_sequential_update(
+                            hidden.detach(), target_ids,
+                            self.bohning_P * decay, self.bohning_b * decay,
+                            chunk_size=self.cfg.bohning_update_chunk_size,
+                            **update_args,
+                        )
+                    self.bohning_P.copy_(new_P)
+                    self.bohning_b.copy_(new_b)
+        elif self.cfg.bohning_output:
+            from .bohning import bohning_output_chunked
+
+            if target_ids is None:
+                # At position t the model predicts input_ids[t+1].  Only after
+                # that prediction does the shifted input supply the target.  The
+                # final dummy target cannot affect any returned logits.
+                target_ids = torch.cat((input_ids[:, 1:], input_ids[:, :1]), dim=1)
+            B, T = input_ids.shape
+            rho = torch.full(
+                (B, T), self.cfg.bohning_decay, device=x.device, dtype=torch.float32
+            )
+            scale = self.cfg.bohning_prior_precision / self.cfg.bohning_curvature
+            eye = torch.eye(self.cfg.d_model, device=x.device, dtype=torch.float32)
+            P = scale * eye.unsqueeze(0).expand(B, -1, -1).clone()
+            prior_mean = self.head.weight.detach().to(dtype=torch.float32)
+            prior_mean = prior_mean - prior_mean.mean(dim=0, keepdim=True)
+            b = (scale * prior_mean.transpose(0, 1)).unsqueeze(0).expand(B, -1, -1).clone()
+            chunk = self.cfg.bohning_chunk_size or self.cfg.chunk_size
+            if return_aux:
+                logits, output_aux, _P, _b = bohning_output_chunked(
+                    hidden,
+                    target_ids,
+                    rho,
+                    P,
+                    b,
+                    chunk,
+                    curvature=self.cfg.bohning_curvature,
+                    jitter=self.cfg.jitter,
+                    n_passes=self.cfg.bohning_passes,
+                    detach_chunks=self.cfg.bohning_detach_chunks,
+                    return_aux=True,
+                )
+                aux["output_posterior"] = output_aux
+            else:
+                logits, _P, _b = bohning_output_chunked(
+                    hidden,
+                    target_ids,
+                    rho,
+                    P,
+                    b,
+                    chunk,
+                    curvature=self.cfg.bohning_curvature,
+                    jitter=self.cfg.jitter,
+                    n_passes=self.cfg.bohning_passes,
+                    detach_chunks=self.cfg.bohning_detach_chunks,
+                )
+        else:
+            logits = self.head(hidden)
         if return_aux:
-            return logits, {"blocks": aux_blocks}
+            return logits, aux
         return logits
 
     def parameter_count(self) -> int:

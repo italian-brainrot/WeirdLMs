@@ -73,6 +73,42 @@ def build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction, default=None,
         help="detach the discrete posterior update (default: enabled)",
     )
+    group.add_argument(
+        "--bohning-output", "--bohning-output-posterior", dest="bohning_output",
+        action=argparse.BooleanOptionalAction, default=None,
+        help="use the full Böhning multinomial output-head posterior",
+    )
+    group.add_argument(
+        "--bohning-carry-state", dest="bohning_carry_state",
+        action=argparse.BooleanOptionalAction, default=None,
+        help="carry the output posterior across training batches (default: enabled)",
+    )
+    group.add_argument("--bohning-prior-precision", type=float, default=None)
+    group.add_argument(
+        "--bohning-curvature", type=float, default=None,
+        help="Böhning quadratic-bound curvature (default and minimum: 0.5)",
+    )
+    group.add_argument(
+        "--bohning-decay", type=float, default=None,
+        help="decay per target in reset mode, or per training batch in persistent mode (default: 1)",
+    )
+    group.add_argument(
+        "--bohning-chunk-size", type=int, default=None,
+        help="output posterior Cholesky chunk size; 1 is exact streaming",
+    )
+    group.add_argument(
+        "--bohning-update-chunk-size", type=int, default=None,
+        help="observations per sequential persistent-posterior update; None uses the whole batch",
+    )
+    group.add_argument(
+        "--bohning-passes", type=int, default=None,
+        help="causal fixed-point passes per output chunk (default: 2)",
+    )
+    group.add_argument(
+        "--bohning-detach-chunks", dest="bohning_detach_chunks",
+        action=argparse.BooleanOptionalAction, default=None,
+        help="truncate output-state gradients at chunk boundaries (default: enabled)",
+    )
     group.add_argument("--rope-theta", type=float, default=None)
     group.add_argument(
         "--resid-scale", action=argparse.BooleanOptionalAction, default=None,

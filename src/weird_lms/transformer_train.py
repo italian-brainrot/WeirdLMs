@@ -43,7 +43,10 @@ RATCHET_CONFIG_FIELDS = (
     "d_head", "d_value", "chunk_size", "n_banks", "bank_rho_min",
     "lam", "jitter", "attn_every", "tie_embeddings", "use_uncertainty_gate",
     "bocpd_regimes", "bocpd_chunk_size", "bocpd_hazard", "bocpd_noise_var",
-    "bocpd_detach_weights", "rope_theta", "resid_scale",
+    "bocpd_detach_weights", "bohning_output", "bohning_prior_precision",
+    "bohning_curvature", "bohning_decay", "bohning_chunk_size", "bohning_passes",
+    "bohning_detach_chunks", "bohning_carry_state", "bohning_update_chunk_size",
+    "rope_theta", "resid_scale",
 )
 
 
@@ -527,7 +530,12 @@ def train(args: argparse.Namespace, *, model_kind: str = "transformer") -> dict:
             batch = torch.from_numpy(stream.next_batch()).long().to(device)
             model.train()
             optimizer.zero_grad(set_to_none=True)
-            logits = model(batch[:, :-1])
+            if getattr(model.cfg, "bohning_output", False):
+                # Persistent Böhning posteriors observe the true next-token
+                # targets only after this forward pass has produced logits.
+                logits = model(batch[:, :-1], target_ids=batch[:, 1:])
+            else:
+                logits = model(batch[:, :-1])
             loss = F.cross_entropy(
                 logits.reshape(-1, model.cfg.vocab_size), batch[:, 1:].reshape(-1)
             )
