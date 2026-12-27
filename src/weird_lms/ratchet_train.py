@@ -52,6 +52,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--uncertainty-gate", dest="use_uncertainty_gate",
         action=argparse.BooleanOptionalAction, default=None,
     )
+    group.add_argument(
+        "--bocpd-regimes", type=int, default=None,
+        help="number R of BOCPD run-length hypotheses; 0 disables the mixture",
+    )
+    group.add_argument(
+        "--bocpd-chunk-size", type=int, default=None,
+        help="BOCPD transition chunk size; 1 gives token-level BOCPD",
+    )
+    group.add_argument(
+        "--bocpd-hazard", type=float, default=None,
+        help="change probability per BOCPD chunk (the largest run is forced to change)",
+    )
+    group.add_argument(
+        "--bocpd-noise-var", type=float, default=None,
+        help="observation variance used by the BOCPD predictive likelihood",
+    )
+    group.add_argument(
+        "--bocpd-detach-weights", dest="bocpd_detach_weights",
+        action=argparse.BooleanOptionalAction, default=None,
+        help="detach the discrete posterior update (default: enabled)",
+    )
     group.add_argument("--rope-theta", type=float, default=None)
     group.add_argument(
         "--resid-scale", action=argparse.BooleanOptionalAction, default=None,

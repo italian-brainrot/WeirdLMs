@@ -140,6 +140,74 @@ for this small model.  The final 50k comparison also changes the auxiliary LR
 and Muon decay relative to the preserved AdamW run, so it should be read as a
 tuned optimizer comparison, not a controlled one-variable ablation.
 
+## BOCPD regime mixture and full TinyBrain run
+
+`bocpd_core_chunked` implements R fresh-prior run-length conjugate cores with
+prequential Gaussian predictive-likelihood weights and hazard-driven growth or
+reset transitions.  A chunk's read uses the prior mixture weights; the
+posterior is updated only after that chunk's targets have been observed.  The
+largest run is forced to change, so the finite-R truncation does not discard
+probability mass.  With `bocpd_chunk_size=1` this is token-level BOCPD.  The preserved
+run uses the faster chunked approximation with transitions every 8 tokens.
+The one-hypothesis path is exactly the original core.
+
+The full run used R=2, BOCPD chunk 8, hazard 0.05 per chunk, observation
+variance 0.1, and detached posterior updates.  It had the same
+**2,461,256-parameter** architecture and Muon/AdamW schedules as the preserved
+Muon run, processed **50,000 steps / 102,000,000 target tokens**, and took
+**7,848.42 seconds** on the RTX 5070 Ti.  The final fixed 16-batch NLL was
+**1.242349**, also the best checkpoint.
+
+The fixed-validation curves show that the benefit was not uniform:
+
+| Step | Muon Ratchet NLL | BOCPD Ratchet NLL |
+|---:|---:|---:|
+| 0 | 5.570722 | 5.540944 |
+| 1,000 | 2.150973 | 2.008839 |
+| 5,000 | 1.646467 | 1.665128 |
+| 10,000 | 1.510074 | 1.528470 |
+| 20,000 | 1.377532 | 1.382062 |
+| 30,000 | 1.310859 | 1.311174 |
+| 40,000 | 1.270561 | 1.267699 |
+| 47,000 | 1.247941 | 1.245994 |
+| 50,000 | 1.247322 | **1.242349** |
+
+On the identical 256-batch/261,120-target shared holdout, the final comparison
+was:
+
+| Model | NLL | Bits/byte | Perplexity |
+|---|---:|---:|---:|
+| **Ratchet + BOCPD, final 50k** | **1.210308** | **1.746105** | **3.354517** |
+| Ratchet + Muon, final 50k | 1.221776 | 1.762650 | 3.393208 |
+| Ratchet + AdamW, final 50k | 1.306702 | 1.885173 | 3.693972 |
+| Transformer + AdamW, final 50k | 1.411875 | 2.036906 | 4.103644 |
+
+BOCPD improved on Muon by **0.011468 nats/target** and won **191/256** paired
+batches.  It improved on AdamW by 0.096395 and on the transformer by 0.201568
+nats/target.  All evaluated parameters were finite.  The machine-readable
+comparison is [`tinybrain-bocpd/shared_evaluation.json`](../tinybrain-bocpd/shared_evaluation.json).
+
+### BOCPD architecture screens
+
+These matched 1,000-step screens used the same data split, 16 validation
+batches, Muon settings, and a 200-step warmup/cosine schedule.  They guided
+the architecture choice but are not directly comparable to the 50k curve.
+
+| Configuration | Fixed-val NLL at 1k | Approx. wall time |
+|---|---:|---:|
+| Single core, chunk 64 (baseline) | 1.908465 | 33 s |
+| R=1, BOCPD chunk 16 (core ablation) | 1.913690 | 91 s |
+| R=4, chunk 16, noise 0.1 | 1.787731 | 93 s |
+| R=4, chunk 16, noise 0.3 | 1.786310 | 92 s |
+| R=4, chunk 8, noise 0.1 | 1.781242 | 174 s |
+| R=4, chunk 8, noise 0.3 | 1.772016 | 161 s |
+| **R=2, chunk 8, noise 0.1 (selected)** | **1.771612** | 156 s |
+
+All screened settings and metrics are in
+[`tinybrain-bocpd/screen_results.json`](../tinybrain-bocpd/screen_results.json).
+The selected run is a two-regime mixture; R=1 is included as an ablation, not
+as a claim that BOCPD helps merely because of extra compute.
+
 ## Short architecture screens
 
 These 1,000-step screens used the same data split and a 200-step warmup/cosine
@@ -169,8 +237,11 @@ information check uses the sequential predictive pivots
 
 These are one-seed, small byte-level corpus results.  They do not establish
 streaming/continual-learning superiority, long-context associative recall,
-or scaling laws.  The implementation does not yet include the proposal's full
-Böhning output-head posterior, BOCPD regime mixture, RL update, or cached
-full-model streaming inference.  Those remain separate experiments, not hidden
-assumptions behind the reported NLL.  Muon is implemented and evaluated here,
-but its benefit should be confirmed with additional seeds and larger runs.
+or scaling laws.  The BOCPD run uses chunk-level transitions (8 tokens), not
+the exact token-level recurrence; chunk size 1 is available for the latter at
+substantially higher cost.  The implementation still does not include the
+proposal's full Böhning output-head posterior, RL update, or cached full-model
+streaming inference.  Those remain separate experiments, not hidden assumptions
+behind the reported NLL.  Muon and chunked BOCPD are implemented and evaluated
+here, but their benefits should be confirmed with additional seeds and larger
+runs.

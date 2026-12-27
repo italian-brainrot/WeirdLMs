@@ -14,11 +14,11 @@ All core arithmetic is float32 (or float64 when requested by the input), even
 when the surrounding network runs under autocast.
 
 This module implements exact cores, residual timescale banks, uncertainty,
-and a hybrid attention trunk.  The output head remains an ordinary
-cross-entropy head; a full vocabulary-sized Bayesian output-head posterior is
-still a separate proposal.  Muon optimization is provided by ``muon.py`` and
-can be selected by the shared trainer without changing this model's forward
-pass.
+optional chunked BOCPD run-length mixtures, and a hybrid attention trunk.
+The output head remains an ordinary cross-entropy head; a full
+vocabulary-sized Bayesian output-head posterior is still a separate proposal.
+Muon optimization is provided by ``muon.py`` and can be selected by the shared
+trainer without changing this model's forward pass.
 """
 from __future__ import annotations
 
@@ -62,6 +62,19 @@ class RatchetConfig:
     attn_every: int = 4  # 0 = pure linear trunk
     tie_embeddings: bool = False
     use_uncertainty_gate: bool = False
+
+    # Chunked BOCPD over R run-length hypotheses.  Zero disables the mixture
+    # and preserves the original single-core memory path.  Each hypothesis has
+    # its own fresh-prior (P, b) state; the posterior is updated from the
+    # prequential Gaussian predictive likelihood of the observed core targets.
+    bocpd_regimes: int = 0
+    # BOCPD transitions happen at these chunk boundaries.  None uses
+    # chunk_size; setting 1 gives token-level BOCPD (at a higher cost).
+    bocpd_chunk_size: Optional[int] = None
+    bocpd_hazard: float = 0.01  # probability of a change per BOCPD chunk
+    bocpd_noise_var: float = 1.0  # observation variance in core-target units
+    bocpd_detach_weights: bool = True
+
     rope_theta: float = 10000.0
     resid_scale: bool = True
 
@@ -95,6 +108,14 @@ class RatchetConfig:
         for floor in self.bank_rho_min:
             if not 0.0 < floor <= 1.0:
                 raise ValueError("bank decay floors must be in (0, 1]")
+        if self.bocpd_regimes < 0:
+            raise ValueError("bocpd_regimes must be non-negative")
+        if self.bocpd_chunk_size is not None and self.bocpd_chunk_size < 1:
+            raise ValueError("bocpd_chunk_size must be positive when set")
+        if not 0.0 <= self.bocpd_hazard <= 1.0:
+            raise ValueError("bocpd_hazard must be in [0, 1]")
+        if self.bocpd_noise_var <= 0:
+            raise ValueError("bocpd_noise_var must be positive")
 
 
 # ---------------------------------------------------------------------------
@@ -182,6 +203,7 @@ def conjugate_core_chunked(
     jitter: float = 1e-4,
     return_var: bool = False,
     return_info: bool = False,
+    validate: bool = True,
 ):
     """Evaluate the exact gated RLS recurrence in causal Cholesky chunks.
 
@@ -230,13 +252,14 @@ def conjugate_core_chunked(
 
     dtype = _core_dtype(phi, val, rho, P, b)
     phi, val, rho, P, b = (t.to(dtype) for t in (phi, val, rho, P, b))
-    if not bool(torch.isfinite(rho).all()):
-        raise ValueError("rho must contain only finite values")
-    # A zero decay makes the precision singular after a rank-one update.  The
-    # exact whitened-Cholesky representation requires a positive decay; the
-    # model enforces this in its configuration and here for direct callers.
-    if bool((rho <= 0).any()) or bool((rho > 1).any()):
-        raise ValueError("rho values must be in (0, 1] for the exact chunk kernel")
+    if validate:
+        if not bool(torch.isfinite(rho).all()):
+            raise ValueError("rho must contain only finite values")
+        # A zero decay makes the precision singular after a rank-one update.  The
+        # exact whitened-Cholesky representation requires a positive decay; the
+        # model enforces this in its configuration and here for direct callers.
+        if bool((rho <= 0).any()) or bool((rho > 1).any()):
+            raise ValueError("rho values must be in (0, 1] for the exact chunk kernel")
 
     dev = phi.device
     outs: list[torch.Tensor] = []
@@ -332,6 +355,270 @@ def conjugate_core_step(
 
 
 # ---------------------------------------------------------------------------
+# Chunked Bayesian online change-point detection
+# ---------------------------------------------------------------------------
+def bocpd_core_chunked(
+    phi: torch.Tensor,
+    val: torch.Tensor,
+    rho: torch.Tensor,
+    P: torch.Tensor,
+    b: torch.Tensor,
+    weights: torch.Tensor,
+    chunk_size: int,
+    jitter: float = 1e-4,
+    hazard: float = 0.01,
+    noise_var: float = 1.0,
+    detach_weights: bool = True,
+    prior_P: Optional[torch.Tensor] = None,
+    prior_b: Optional[torch.Tensor] = None,
+    with_aux: bool = True,
+):
+    """Run R fresh-prior conjugate cores as a chunked BOCPD mixture.
+
+    Shapes are ``phi=(B,H,T,d)``, ``val=(B,H,T,dv)``, ``rho=(B,H,T)``,
+    ``P=(B,H,R,d,d)``, ``b=(B,H,R,d,dv)``, and ``weights=(B,H,R)``.  The
+    run-length index is measured in BOCPD chunks.  At the start of a chunk,
+    hypothesis ``r`` has a posterior fitted to the last ``r`` chunks; hypothesis
+    zero is a fresh prior.  The core kernel supplies causal predictions and
+    predictive variances *within* the chunk.
+
+    The mixture read for a chunk uses the prior run-length weights.  After the
+    chunk, each hypothesis is scored by the product of its Gaussian predictive
+    densities for the observed targets.  A growth transition moves ``r -> r+1``
+    with probability ``1-hazard``; a change moves to a fresh run zero.  The
+    largest run length is forced to change, which makes the finite-R truncation
+    explicit rather than silently dropping probability mass.  With R=1 this is
+    just the ordinary carried core (the ablation path).
+
+    This is exact token-level BOCPD when ``chunk_size=1``.  For larger chunks,
+    change points are resolved at chunk boundaries and weights are constant
+    within a chunk; this is the parallel-scan approximation used for training.
+    It never uses a target from the current/future chunk to choose that chunk's
+    read.  ``prior_P`` and ``prior_b`` specify the fresh state used after a
+    change; by default they are taken from hypothesis zero at entry.
+
+    Returns ``(out, aux, new_P, new_b, new_weights)``.  ``out`` has shape
+    ``(B,H,T,dv)``.  With ``with_aux=True``, ``aux`` contains the mixed
+    predictive variance, information, prior regime weights per token, the final
+    posterior before the last transition, boundary change probabilities, and
+    expected run length.  With ``with_aux=False``, ``aux`` is ``None`` and only
+    the likelihood variances needed for the update are computed.  The final
+    state and weights are the prior state for the next chunk, so the function
+    can also be used as a streaming reference.
+    """
+    if phi.ndim != 4 or val.ndim != 4 or rho.ndim != 3:
+        raise ValueError("phi/val must be (B,H,T,d)/(B,H,T,dv), rho must be (B,H,T)")
+    B, H, T, d = phi.shape
+    if val.shape[:3] != (B, H, T) or rho.shape != (B, H, T):
+        raise ValueError("phi, val, and rho batch/head/time shapes differ")
+    dv = val.shape[-1]
+    if P.ndim != 5 or b.ndim != 5 or weights.ndim != 3:
+        raise ValueError("P/b must be (B,H,R,d,d)/(B,H,R,d,dv), weights (B,H,R)")
+    R = P.shape[2]
+    if R < 1:
+        raise ValueError("BOCPD needs at least one run-length hypothesis")
+    if P.shape != (B, H, R, d, d) or b.shape != (B, H, R, d, dv):
+        raise ValueError("P or b has an incompatible shape")
+    if weights.shape != (B, H, R):
+        raise ValueError("weights has an incompatible shape")
+    if chunk_size < 1:
+        raise ValueError("chunk_size must be positive")
+    if jitter <= 0 or noise_var <= 0:
+        raise ValueError("jitter and noise_var must be positive")
+    if not 0.0 <= hazard <= 1.0:
+        raise ValueError("hazard must be in [0, 1]")
+
+    dtype = _core_dtype(phi, val, rho, P, b, weights)
+    phi, val, rho, P, b, weights = (
+        tensor.to(dtype) for tensor in (phi, val, rho, P, b, weights)
+    )
+    valid_rho = torch.isfinite(rho) & (rho > 0) & (rho <= 1)
+    if not bool(valid_rho.all()):
+        raise ValueError("rho values must be finite and in (0, 1]")
+    valid_weights = torch.isfinite(weights) & (weights >= 0)
+    if not bool(valid_weights.all()):
+        raise ValueError("weights must be finite and non-negative")
+    weight_sum = weights.sum(-1, keepdim=True)
+    if not bool(torch.isfinite(weight_sum).all()) or bool((weight_sum <= 0).any()):
+        raise ValueError("each BOCPD weight vector must have finite positive mass")
+    weights = weights / weight_sum
+    if detach_weights:
+        weights = weights.detach()
+
+    if prior_P is None:
+        prior_P = P[:, :, :1].clone()
+    if prior_b is None:
+        prior_b = b[:, :, :1].clone()
+    if prior_P.shape != (B, H, 1, d, d) or prior_b.shape != (B, H, 1, d, dv):
+        raise ValueError("prior_P/prior_b must have shape (B,H,1,d,d)/(B,H,1,d,dv)")
+    prior_P = prior_P.to(dtype)
+    prior_b = prior_b.to(dtype)
+
+    if T == 0:
+        out = phi.new_empty((B, H, 0, dv), dtype=dtype)
+        aux = {
+            "variance": phi.new_empty((B, H, 0), dtype=dtype),
+            "information": phi.new_zeros((B, H), dtype=dtype),
+            "regime_weights": phi.new_empty((B, H, 0, R), dtype=dtype),
+            "regime_posterior": weights.clone(),
+            "change_probability": phi.new_empty((B, H, 0), dtype=dtype),
+            "expected_run_length": phi.new_empty((B, H, 0), dtype=dtype),
+        }
+        return out, aux if with_aux else None, P, b, weights
+
+    # Flatten batch, head, and run-length hypotheses into the core's head
+    # dimension.  This lets one batched Cholesky call evaluate all R scans.
+    phi_r = phi.unsqueeze(2).expand(B, H, R, T, d).reshape(B, H * R, T, d)
+    val_r = val.unsqueeze(2).expand(B, H, R, T, dv).reshape(B, H * R, T, dv)
+    rho_r = rho.unsqueeze(2).expand(B, H, R, T).reshape(B, H * R, T)
+    P_state = P
+    b_state = b
+    weight_state = weights
+    outputs: list[torch.Tensor] = []
+    variances: list[torch.Tensor] = []
+    informations: list[torch.Tensor] = []
+    weight_history: list[torch.Tensor] = []
+    change_history: list[torch.Tensor] = []
+    run_length_history: list[torch.Tensor] = []
+    run_lengths = torch.arange(R, device=phi.device, dtype=dtype)
+    final_posterior = weight_state
+    likelihood_finite = torch.ones((), device=phi.device, dtype=torch.bool)
+    log_two_pi = math.log(2.0 * math.pi)
+
+    for start in range(0, T, chunk_size):
+        end = min(start + chunk_size, T)
+        C = end - start
+        P_flat = P_state.reshape(B, H * R, d, d)
+        b_flat = b_state.reshape(B, H * R, d, dv)
+        core_result = conjugate_core_chunked(
+            phi_r[:, :, start:end],
+            val_r[:, :, start:end],
+            rho_r[:, :, start:end],
+            P_flat,
+            b_flat,
+            C,
+            jitter,
+            return_var=True,
+            return_info=with_aux,
+            validate=False,
+        )
+        if with_aux:
+            out_r, var_r, info_r, P_updated, b_updated = core_result
+        else:
+            out_r, var_r, P_updated, b_updated = core_result
+        out_r = out_r.reshape(B, H, R, C, dv)
+        var_r = var_r.reshape(B, H, R, C)
+        if with_aux:
+            info_r = info_r.reshape(B, H, R)
+        P_updated = P_updated.reshape(B, H, R, d, d)
+        b_updated = b_updated.reshape(B, H, R, d, dv)
+
+        # The read is the prior predictive mixture, not a posterior that has
+        # already seen this chunk's targets.  This is the causal alignment.
+        read_weights = weight_state[..., None, None]
+        mixed = (read_weights * out_r).sum(dim=2)
+        outputs.append(mixed)
+
+        if with_aux:
+            within_var = (weight_state.unsqueeze(-1) * var_r).sum(dim=2)
+            between_var = ((out_r - mixed.unsqueeze(2)).square().mean(-1)
+                           * weight_state.unsqueeze(-1)).sum(dim=2)
+            variances.append((within_var + between_var).clamp_min(0.0))
+            informations.append((weight_state * info_r).sum(dim=-1))
+            weight_history.append(
+                weight_state.unsqueeze(2).expand(B, H, C, R)
+            )
+            run_length_history.append(
+                (weight_state * run_lengths).sum(-1).unsqueeze(2).expand(B, H, C)
+            )
+
+        # Prequential Gaussian predictive likelihood for this chunk under each
+        # run-length hypothesis.  var_r is coefficient uncertainty; noise_var
+        # is the observation variance, so the target predictive variance is their
+        # sum.  Sum over value dimensions and tokens in the chunk.
+        target = val[:, :, start:end].unsqueeze(2)  # B,H,1,C,dv
+        residual = target - out_r
+        predictive_var = (var_r + noise_var).clamp_min(torch.finfo(dtype).tiny)
+        gaussian_nll = 0.5 * (
+            residual.square() / predictive_var.unsqueeze(-1)
+            + torch.log(predictive_var).unsqueeze(-1)
+            + log_two_pi
+        )
+        log_likelihood = -gaussian_nll.sum(dim=(-1, -2))  # B,H,R
+        likelihood_finite = likelihood_finite & torch.isfinite(log_likelihood).all()
+        log_weights = torch.where(
+            weight_state > 0,
+            weight_state.clamp_min(torch.finfo(dtype).tiny).log(),
+            torch.full_like(weight_state, -float("inf")),
+        )
+        log_posterior = log_weights + log_likelihood
+        # Stable normalization with a prior fallback for an entirely
+        # underflowed row.  Ordinary finite rows use the exact softmax.
+        max_log = log_posterior.max(dim=-1, keepdim=True).values
+        finite_row = torch.isfinite(max_log)
+        safe_max = torch.where(finite_row, max_log, torch.zeros_like(max_log))
+        unnormalized = torch.exp(log_posterior - safe_max)
+        unnormalized = torch.where(
+            torch.isfinite(unnormalized), unnormalized, torch.zeros_like(unnormalized)
+        )
+        denominator = unnormalized.sum(dim=-1, keepdim=True)
+        posterior = unnormalized / denominator.clamp_min(torch.finfo(dtype).tiny)
+        posterior = torch.where(
+            finite_row & (denominator > 0), posterior, weight_state
+        )
+        posterior = posterior / posterior.sum(dim=-1, keepdim=True).clamp_min(
+            torch.finfo(dtype).tiny
+        )
+        final_posterior = posterior
+        if detach_weights:
+            posterior = posterior.detach()
+
+        if R == 1:
+            # A one-hypothesis ablation must be identical to the original core,
+            # including its carried state; there is no change-point transition.
+            next_P, next_b, next_weights = P_updated, b_updated, posterior
+            change_probability = torch.zeros_like(posterior[..., 0])
+        else:
+            hazards = torch.full(
+                (R,), hazard, device=phi.device, dtype=dtype
+            )
+            # Forcing the cap to change is the exact finite-run truncation.
+            hazards[-1] = 1.0
+            change_mass = (posterior * hazards).sum(dim=-1, keepdim=True)
+            growth = posterior * (1.0 - hazards)
+            next_weights = torch.cat((change_mass, growth[..., :-1]), dim=-1)
+            next_weights = next_weights / next_weights.sum(
+                dim=-1, keepdim=True
+            ).clamp_min(torch.finfo(dtype).tiny)
+            # A changed regime starts at the next chunk with a fresh prior.
+            # Growth states retain the just-updated posterior of hypothesis r.
+            next_P = torch.cat((prior_P, P_updated[:, :, :-1]), dim=2)
+            next_b = torch.cat((prior_b, b_updated[:, :, :-1]), dim=2)
+            change_probability = next_weights[..., 0]
+
+        P_state, b_state, weight_state = next_P, next_b, next_weights
+        if with_aux:
+            change_history.append(
+                change_probability.unsqueeze(2).expand(B, H, C)
+            )
+
+    if not bool(likelihood_finite):
+        raise FloatingPointError("non-finite BOCPD predictive likelihood")
+    out = torch.cat(outputs, dim=2)
+    if not with_aux:
+        return out, None, P_state, b_state, weight_state
+    aux = {
+        "variance": torch.cat(variances, dim=2),
+        "information": torch.stack(informations, dim=-1).sum(-1),
+        "regime_weights": torch.cat(weight_history, dim=2),
+        "regime_posterior": final_posterior,
+        "change_probability": torch.cat(change_history, dim=2),
+        "expected_run_length": torch.cat(run_length_history, dim=2),
+    }
+    return out, aux, P_state, b_state, weight_state
+
+
+# ---------------------------------------------------------------------------
 # Ratchet memory and trunk blocks
 # ---------------------------------------------------------------------------
 class RatchetMemory(nn.Module):
@@ -382,23 +669,50 @@ class RatchetMemory(nn.Module):
         info_total = torch.zeros(B, H, device=x.device, dtype=torch.float32)
         target = v
         need_var = return_var or self.cfg.use_uncertainty_gate
+        bocpd_aux = []
         for bank in range(self.n_banks):
             rho_min = self.cfg.bank_rho_min[bank % len(self.cfg.bank_rho_min)]
             rho = rho_min + (1.0 - rho_min) * gates[..., bank]
-            Pb = self.cfg.lam * self.eye_d.to(dtype=torch.float32).expand(B, H, d, d).clone()
-            bb = torch.zeros(B, H, d, dv, device=x.device, dtype=torch.float32)
             chunk = self._chunk_size(rho_min)
-            if need_var:
-                out, var, info, Pb, bb = conjugate_core_chunked(
-                    k, target, rho, Pb, bb, chunk, self.cfg.jitter,
-                    return_var=True, return_info=True,
+            if self.cfg.bocpd_regimes:
+                R = self.cfg.bocpd_regimes
+                eye = self.eye_d.to(dtype=torch.float32)
+                Pb = self.cfg.lam * eye.expand(B, H, R, d, d).clone()
+                bb = torch.zeros(B, H, R, d, dv, device=x.device, dtype=torch.float32)
+                fresh_P = self.cfg.lam * eye.expand(B, H, 1, d, d).clone()
+                fresh_b = torch.zeros(
+                    B, H, 1, d, dv, device=x.device, dtype=torch.float32
                 )
-                var_total = var_total + var
-                info_total = info_total + info
+                weights = torch.zeros(B, H, R, device=x.device, dtype=torch.float32)
+                weights[..., 0] = 1.0
+                if self.cfg.bocpd_chunk_size is not None:
+                    chunk = min(chunk, self.cfg.bocpd_chunk_size)
+                out, bank_aux, Pb, bb, weights = bocpd_core_chunked(
+                    k, target, rho, Pb, bb, weights, chunk, self.cfg.jitter,
+                    hazard=self.cfg.bocpd_hazard,
+                    noise_var=self.cfg.bocpd_noise_var,
+                    detach_weights=self.cfg.bocpd_detach_weights,
+                    prior_P=fresh_P, prior_b=fresh_b,
+                    with_aux=need_var,
+                )
+                if need_var:
+                    var_total = var_total + bank_aux["variance"]
+                    info_total = info_total + bank_aux["information"]
+                    bocpd_aux.append(bank_aux)
             else:
-                out, Pb, bb = conjugate_core_chunked(
-                    k, target, rho, Pb, bb, chunk, self.cfg.jitter,
-                )
+                Pb = self.cfg.lam * self.eye_d.to(dtype=torch.float32).expand(B, H, d, d).clone()
+                bb = torch.zeros(B, H, d, dv, device=x.device, dtype=torch.float32)
+                if need_var:
+                    out, var, info, Pb, bb = conjugate_core_chunked(
+                        k, target, rho, Pb, bb, chunk, self.cfg.jitter,
+                        return_var=True, return_info=True,
+                    )
+                    var_total = var_total + var
+                    info_total = info_total + info
+                else:
+                    out, Pb, bb = conjugate_core_chunked(
+                        k, target, rho, Pb, bb, chunk, self.cfg.jitter,
+                    )
             read_total = read_total + out
             # Residual memory ladder: later banks model what earlier timescale
             # banks could not read, while every bank remains an exact RLS core.
@@ -417,10 +731,13 @@ class RatchetMemory(nn.Module):
         out = out * torch.sigmoid(self.o_gate(x))
         out = self.o_proj(out)
         if return_var:
-            return out, {
+            aux = {
                 "variance": var_total / self.n_banks,
                 "information": info_total / self.n_banks,
             }
+            if bocpd_aux:
+                aux["bocpd"] = bocpd_aux
+            return out, aux
         return out
 
 
@@ -612,6 +929,7 @@ __all__ = [
     "RatchetLM",
     "RatchetMemory",
     "apply_rope",
+    "bocpd_core_chunked",
     "conjugate_core_chunked",
     "conjugate_core_step",
     "load_model_checkpoint",

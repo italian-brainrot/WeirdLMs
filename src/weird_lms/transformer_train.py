@@ -42,7 +42,8 @@ from .transformer import (
 RATCHET_CONFIG_FIELDS = (
     "d_head", "d_value", "chunk_size", "n_banks", "bank_rho_min",
     "lam", "jitter", "attn_every", "tie_embeddings", "use_uncertainty_gate",
-    "rope_theta", "resid_scale",
+    "bocpd_regimes", "bocpd_chunk_size", "bocpd_hazard", "bocpd_noise_var",
+    "bocpd_detach_weights", "rope_theta", "resid_scale",
 )
 
 

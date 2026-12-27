@@ -18,12 +18,15 @@ The same evaluation gives ARC-LM canonical **1.678182**, ARC-LM update-fidelity 
 |---|---:|---:|
 | [`tinybrain`](ratchet/tinybrain/) | 50,000 | AdamW; fixed 16-batch NLL **1.332787**; shared 256-batch ARC holdout **1.306702** |
 | [`tinybrain-muon`](ratchet/tinybrain-muon/) | 50,000 | Hybrid Muon/AdamW; fixed 16-batch NLL **1.247322**; shared 256-batch ARC holdout **1.221776** |
+| [`tinybrain-bocpd`](ratchet/tinybrain-bocpd/) | 50,000 | Two-regime chunked BOCPD + Muon/AdamW; fixed 16-batch NLL **1.242349**; shared 256-batch ARC holdout **1.210308** |
 
-Both Ratchet runs use exact gated RLS/Cholesky cores in a hybrid transformer
-trunk. On the same 256-batch/261,120-target stream, the transformer baseline
-scored **1.411875** NLL. The Muon run improves on the AdamW Ratchet run by
-**0.084927 nats/target**. See [`ratchet/docs/FINDINGS.md`](ratchet/docs/FINDINGS.md)
-for the protocol, screening ablations, core audit, and limitations.
+The Ratchet runs use exact gated RLS/Cholesky cores in a hybrid transformer
+trunk; the BOCPD run adds fresh-prior run-length mixtures with predictive-
+likelihood updates. On the same 256-batch/261,120-target stream, the transformer
+baseline scored **1.411875** NLL. Muon improves on AdamW Ratchet by
+**0.084927 nats/target**, and BOCPD improves on Muon by **0.011468**. See
+[`ratchet/docs/FINDINGS.md`](ratchet/docs/FINDINGS.md) for the protocol,
+screening ablations, numerical audits, and limitations.
 
 ## BTLM
 

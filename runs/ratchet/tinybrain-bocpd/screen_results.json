@@ -1,0 +1,294 @@
+{
+  "note": "Screens use a 1,000-step cosine schedule and are architecture-selection results, not a substitute for the 50k comparison.",
+  "protocol": "Matched 1,000-step TinyBrain screens; batch 8, sequence 256, same data split and 16 validation batches; Muon matrix LR 0.005/minimum 0.0005, AdamW LR 0.001/minimum 0.0001, 200-step warmup/cosine.",
+  "runs": [
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": null,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.01,
+        "bocpd_noise_var": 1.0,
+        "bocpd_regimes": 0
+      },
+      "elapsed_sec": 33.22866463661194,
+      "final_validation_nll": 1.9084653966567096,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-baseline",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 92.68074440956116,
+      "final_validation_nll": 1.7877310808967142,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-a",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.01,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 92.72202920913696,
+      "final_validation_nll": 1.791081776338465,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-b",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 32,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.02,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 61.90478515625,
+      "final_validation_nll": 1.821917470296224,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-c",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 64,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 37.63644027709961,
+      "final_validation_nll": 1.8772890577129289,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-d",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 32,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.02,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 8
+      },
+      "elapsed_sec": 59.05194973945618,
+      "final_validation_nll": 1.8252801558550666,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-e",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.01,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 93.98726558685303,
+      "final_validation_nll": 1.7974093418495327,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-f",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.2,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 93.50507712364197,
+      "final_validation_nll": 1.7976788165522557,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-g",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 1.0,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 93.55216574668884,
+      "final_validation_nll": 1.7909248426848767,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-h",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 1
+      },
+      "elapsed_sec": 91.45405769348145,
+      "final_validation_nll": 1.9136899611529181,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-i",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 2
+      },
+      "elapsed_sec": 92.1963849067688,
+      "final_validation_nll": 1.7962986590815526,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-j",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 8,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 174.4934105873108,
+      "final_validation_nll": 1.781241652544807,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-k",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 16,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.3,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 92.4079840183258,
+      "final_validation_nll": 1.7863101734834559,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-l",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 8,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.3,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 162.8333022594452,
+      "final_validation_nll": 1.772016368192785,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-n",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 8,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.01,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 4
+      },
+      "elapsed_sec": 161.283433675766,
+      "final_validation_nll": 1.7758970223221124,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-o",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    },
+    {
+      "adam_lr": 0.001,
+      "bocpd": {
+        "bocpd_chunk_size": 8,
+        "bocpd_detach_weights": true,
+        "bocpd_hazard": 0.05,
+        "bocpd_noise_var": 0.1,
+        "bocpd_regimes": 2
+      },
+      "elapsed_sec": 158.1705117225647,
+      "final_validation_nll": 1.7716121823179956,
+      "muon_lr": 0.005,
+      "name": "ratchet-screen-bocpd-p",
+      "optimizer": "muon",
+      "parameters": 2461256,
+      "steps": 1000,
+      "warmup_steps": 200
+    }
+  ]
+}
